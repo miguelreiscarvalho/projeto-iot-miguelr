@@ -1,0 +1,32 @@
+.pio/
+.vscode/
+**/secrets.h
+**/.env
+**/.env.*
+!**/.env.example
+**/.venv/
+**/__pycache__/
+broker/passwd
+broker/data/
+broker/log/
+grafana/data/
+*.bin
+*.elf
+*.exe
+*.log
+
+# Sessao local, backups e arquivos temporarios do KiCad
+*.kicad_prl
+*.lck
+*-backups/
+**/.history/
+
+# Prototipo automatico anterior; o projeto manual esta em hardware/MonitorOcupacao/
+/hardware/kicad/
+
+# Saidas duplicadas/temporarias do LaTeX
+**/main.pdf
+*.aux
+*.toc
+*.out
+*.synctex.gz

@@ -1,0 +1,657 @@
+% Compilador no Overleaf: pdfLaTeX. Documento principal: main.tex.
+% Imagens ausentes geram espaços identificados, sem impedir a compilação.
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\definecolor{azul}{HTML}{164761}
+\definecolor{cinza}{HTML}{F2F5F7}
+\hypersetup{pdftitle={Monitor de ocupação IoT: relatório em desenvolvimento},pdfauthor={Miguel}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Monitor de ocupação IoT}
+\fancyhead[R]{\small Versão inicial}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+\setlength{\parindent}{1.1cm}
+\setlength{\parskip}{0.35em}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.18}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\captionsetup{font=small,labelfont=bf}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,
+  frame=single,backgroundcolor=\color{cinza},showstringspaces=false}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\arquivo}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\nota}[1]{\par\noindent\colorbox{cinza}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small #1}}\par}
+% Uso: \evidencia{nome-do-arquivo.png}{orientação para a futura evidência}
+\newcommand{\evidencia}[2]{%
+  \par\medskip\noindent
+  \IfFileExists{imagens/#1}{%
+    \begin{center}\includegraphics[width=0.88\linewidth,height=0.48\textheight,keepaspectratio]{imagens/#1}\par
+    {\small #2}\end{center}%
+  }{%
+    \fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small
+      \textbf{Evidência pendente.} #2\par
+      Arquivo reservado: \arquivo{imagens/#1}.\par\vspace{0.45cm}}}%
+  }\par\medskip}
+\newcommand{\autorrelatorio}{Miguel [completar nome]}
+\newcommand{\professor}{[Preencher professor ou orientador]}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+{\large Instituto Nacional de Telecomunicações -- Inatel\par}
+{\large Treinamento em Internet das Coisas\par}
+\vfill
+{\Huge\bfseries\color{azul} Monitor de ocupação IoT\par}
+\vspace{0.6cm}
+{\Large ESP32 DEVKIT V1 e sensor ultrassônico HC-SR04\par}
+\vspace{1cm}
+{\large Relatório final em elaboração\par}
+{\normalsize Versão inicial com resultados parciais\par}
+\vfill
+\begin{tabular}{rl}
+Autor: & \autorrelatorio \\
+Professor: & \professor \\
+Data desta versão: & 13 de novembro de 2026
+\end{tabular}
+\vfill
+\begin{minipage}{0.88\textwidth}
+\small
+Este documento registra o estágio atual do projeto. A leitura de distância e a
+alternância de estado foram executadas em hardware com três confirmações.
+A configuração atual do código usa cinco confirmações; a versão carregada
+nos ensaios físicos posteriores ainda não foi identificada. Foram
+observadas mensagens MQTT, estados de ocupação e o teste básico de Last Will;
+as camadas de servidor permanecem em desenvolvimento. Os espaços de evidência não representam testes
+concluídos.
+\end{minipage}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+\section{Introdução}
+O monitoramento de ocupação permite identificar se um espaço está livre ou
+ocupado e, quando associado a registros históricos, analisar a duração e os
+horários de utilização. Neste projeto, um sensor ultrassônico HC-SR04 mede a
+distância até um objeto, e um ESP32 processa as leituras para classificar o estado
+do espaço. O desenvolvimento segue o manual específico de ocupação e o escopo
+geral fornecidos no treinamento \cite{manual,escopo}.
+
+A solução completa prevê comunicação MQTT, armazenamento em MySQL, uma API
+REST e visualização no Grafana. Nesta versão do relatório, a parte física
+executada abrange a montagem, o teste do divisor em corrente contínua, a leitura
+no monitor serial e a alternância entre LIVRE e OCUPADO. As demais camadas são
+apresentadas como código ainda não validado ou como desenvolvimento futuro,
+conforme sua situação real.
+
+\section{Objetivos}
+\subsection{Objetivo geral}
+Desenvolver um dispositivo IoT para medir distância, identificar ocupação e,
+após a integração das etapas futuras, disponibilizar o estado e o histórico de
+utilização de um espaço.
+
+\subsection{Objetivos específicos}
+\begin{itemize}
+\item Utilizar um ESP32 DEVKIT V1, com módulo ESP-WROOM-32, e um HC-SR04.
+\item Adequar o nível de tensão do ECHO antes de conectá-lo ao GPIO19.
+\item Obter uma mediana de cinco leituras válidas por janela de 500 ms.
+\item Aplicar histerese e confirmação consecutiva na classificação de ocupação.
+\item Publicar distância e estado por MQTT a cada 10 s e nas mudanças confirmadas,
+com reconexão e Last Will, mantendo as credenciais fora do Git.
+\item Integrar futuramente broker protegido, coletor, banco, API e dashboard.
+\item Registrar os testes, as divergências em relação ao manual e as limitações.
+\end{itemize}
+
+\section{Critérios de evidência e estágio do projeto}
+As afirmações deste relatório são classificadas pela origem e pelo alcance da
+evidência. Um teste em computador não comprova comportamento elétrico, e uma
+função presente no código não comprova seu funcionamento em rede.
+
+\begin{table}[H]\centering\small
+\caption{Separação entre resultados e atividades pendentes.}
+\begin{tabularx}{\linewidth}{@{}p{3.3cm}Y@{}}\toprule
+Categoria & Situação registrada \\\midrule
+Medição ou teste físico realizado & Divisor em tensão contínua; execução no ESP32; medianas no serial; alternância de estado com três confirmações; seis comparações com régua. \\
+Verificação em computador & Builds inicial real e simulado; testes host da versão anterior, com três confirmações, conforme registro local. \\
+Implementado, sem validação nesta montagem & Regularidade prolongada de publicação, latência por mudança, quedas de Wi-Fi/broker, controles de acesso e identificação da configuração carregada nos ensaios. \\
+Etapa futura neste repositório & Broker em Docker e ACL, coletor Python, MySQL, API FastAPI, Grafana e integração completa. \\\bottomrule
+\end{tabularx}
+\end{table}
+
+Os resultados físicos compreendem o ensaio do divisor em tensão contínua,
+a execução do firmware no ESP32 e as comparações com régua. Três fotografias
+registram a montagem e os visores do multímetro. No ensaio do divisor,
+ECHO e GPIO19 permaneceram desconectados; as fotografias documentam o procedimento,
+mas não substituem a conferência elétrica das conexões. O registro disponível
+não inclui datas individuais dos ensaios, séries de repetições ou logs completos.
+
+\section{Arquitetura}
+A Figura~\ref{fig:arquitetura} representa a arquitetura prevista. A presença de
+uma camada no desenho não significa que ela já esteja implementada. O caminho
+atualmente confirmado termina na leitura e classificação observadas no serial.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[>=Latex,
+ bloco/.style={draw=azul,rounded corners,align=center,minimum height=1.1cm,text width=3.6cm,font=\small},
+ futuro/.style={bloco,dashed,fill=cinza}]
+\node[bloco] (sensor) {HC-SR04\\ECHO via divisor};
+\node[bloco,right=0.65cm of sensor] (esp) {ESP32\\mediana e ocupação};
+\node[futuro,right=0.65cm of esp] (broker) {Mosquitto 2 / Docker\\integração pendente};
+\node[futuro,below=0.85cm of broker] (banco) {Coletor Python\\MySQL};
+\node[futuro,left=0.65cm of banco] (api) {API FastAPI\\HTTP / JSON};
+\node[futuro,left=0.65cm of api] (grafana) {Grafana / Infinity\\dashboard};
+\draw[->] (sensor)--(esp);
+\draw[->,dashed] (esp)--node[above,font=\scriptsize]{MQTT}(broker);
+\draw[->,dashed] (broker)--(banco);
+\draw[->,dashed] (banco)--(api);
+\draw[->,dashed] (api)--(grafana);
+\end{tikzpicture}
+\caption{Arquitetura prevista. Blocos tracejados indicam etapas futuras no projeto atual; a integração MQTT com um serviço Mosquitto foi iniciada; a migração para Docker permanece pendente.}
+\label{fig:arquitetura}
+\end{figure}
+
+O broker deverá executar em Docker na VM, com autenticação e ACL. O coletor,
+o MySQL e a API serão executados diretamente na VM; o Grafana utilizará um
+container e consultará a API pelo plugin Infinity, conforme os documentos de
+referência \cite{escopo}. Os diretórios atuais dessas camadas contêm apenas
+orientações de etapas futuras. Eventuais configurações de atividades anteriores
+não são consideradas integração validada deste projeto.
+
+\section{Materiais e montagem}
+\subsection{Materiais utilizados e disponíveis}
+\begin{table}[H]\centering\small
+\caption{Materiais utilizados na montagem e nos ensaios.}
+\begin{tabularx}{\linewidth}{@{}p{1.8cm}p{5cm}Y@{}}\toprule
+Quantidade & Material & Utilização \\\midrule
+1 & ESP32 DEVKIT V1 / ESP-WROOM-32 & Processamento e interface serial; Wi-Fi previsto. \\
+1 & HC-SR04 & Sensor usado nesta etapa; foram disponibilizadas três unidades. \\
+1 de cada & Resistores de 1 k$\Omega$, 330 $\Omega$ e 2 k$\Omega$ & Divisor do ECHO; tolerâncias não registradas. \\
+1 & Protoboard & Montagem provisória. \\
+Diversos & Jumpers e cabo USB & Ligações e alimentação da placa. \\
+1 & Multímetro digital & Medições de tensão contínua. \\
+1 & Régua & Referência nas comparações de distância. \\
+1 & Computador com PlatformIO & Compilação, upload e monitor serial. \\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Conexões funcionais}
+\begin{table}[H]\centering
+\caption{Conexões adotadas para um sensor.}
+\begin{tabularx}{\linewidth}{@{}p{3.3cm}Y@{}}\toprule
+Sinal & Conexão \\\midrule
+TRIG & GPIO18 do ESP32 para TRIG do HC-SR04. \\
+ECHO & ECHO do HC-SR04 para o ramo superior do divisor; saída do divisor para GPIO19. \\
+VCC & Alimentação do HC-SR04 pelo ponto de alimentação próximo de 5 V. \\
+GND & Referência comum entre ESP32, sensor e resistor inferior. \\\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\subsection{Esquema elétrico no KiCad}
+O esquema funcional foi elaborado no KiCad 10 e exportado em PDF
+(Figura~\ref{fig:kicad}). J1 representa o conector do HC-SR04: pinos 1 a 4
+correspondem a VCC, TRIG, ECHO e GND. J2 representa somente as quatro conexões
+utilizadas da DEVKIT: VIN, GPIO18, GPIO19 e GND. A numeração de J2 é lógica e
+não corresponde à posição física dos headers da placa.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{imagens/esquema-kicad.pdf}
+\caption{Esquema funcional da montagem elaborado no KiCad. R1 e R2 formam o
+ramo superior do divisor; R3 conecta a saída ao GND. Fonte: documentação do projeto.}
+\label{fig:kicad}
+\end{figure}
+
+O relatório do verificador de regras elétricas (ERC) apresentou zero erros e
+zero avisos nas verificações habilitadas. Permaneceram desativadas quatro
+verificações: rótulo global utilizado uma única vez, junção de quatro pontos,
+problemas de modelo SPICE e incompatibilidade entre footprint e filtros.
+Como os módulos foram representados por conectores com pinos passivos, o ERC
+não verifica a correspondência física dos GPIOs nem a adequação de tensão.
+Essa conferência foi realizada pela análise das ligações do esquema.
+O desenho documenta a montagem; o layout de PCB e a atribuição de footprints
+não foram desenvolvidos.
+
+A montagem fotografada na Figura~\ref{fig:montagem} corresponde ao teste do
+divisor. Para esse ensaio, aplicou-se uma
+tensão contínua de VIN, mantendo ECHO e GPIO19 desconectados. Essa configuração
+de ensaio deve ser distinguida da conexão funcional posterior do sensor.
+
+\begin{figure}[p]\centering
+\includegraphics[width=0.83\linewidth,height=0.74\textheight,keepaspectratio]{imagens/circuito-divisor.jpeg}
+\caption{Montagem em protoboard durante o teste do divisor. Observam-se o ESP32 alimentado por USB, resistores e jumpers. O teste foi realizado com ECHO e GPIO19 desconectados. Fonte: acervo do projeto.}
+\label{fig:montagem}
+\end{figure}
+
+\subsection{Cálculo do divisor de tensão}
+A montagem realizada difere da proposta anterior de resistores de 2,2 k$\Omega$
+e 3,3 k$\Omega$. Os valores utilizados na montagem foram:
+\[
+R_{\mathrm{sup}}=1000+330=1330\ \Omega,
+\qquad R_{\mathrm{inf}}=2000\ \Omega.
+\]
+A ligação é representada na Figura~\ref{fig:divisor}. O ramo superior contém dois
+resistores em série; o inferior conecta a saída ao GND.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[thick,font=\small]
+\draw (0,2)--(1,2);
+\draw (1,1.75) rectangle (2.4,2.25);
+\node at (1.7,2){1 k$\Omega$};
+\draw (2.4,2)--(2.9,2);
+\draw (2.9,1.75) rectangle (4.3,2.25);
+\node at (3.6,2){330 $\Omega$};
+\draw (4.3,2)--(5.2,2)--(8,2);
+\fill (5.2,2) circle (2pt);
+\draw (5.2,2)--(5.2,1.4);
+\draw (4.8,0.4) rectangle (5.6,1.4);
+\node[right] at (5.7,0.9){2 k$\Omega$};
+\draw (5.2,0.4)--(5.2,0);
+\draw (4.8,0)--(5.6,0);
+\draw (4.95,-0.12)--(5.45,-0.12);
+\node[above] at (0,2.1){ECHO};
+\node[above] at (7,2.1){saída / GPIO19};
+\node[below] at (5.2,-0.2){GND};
+\end{tikzpicture}
+\caption{Divisor usado na conexão funcional. No ensaio em contínua, a entrada foi ligada a VIN, com ECHO e GPIO19 desconectados.}
+\label{fig:divisor}
+\end{figure}
+
+Desprezando a corrente de entrada do GPIO, a tensão de saída é
+\begin{equation}
+V_{\mathrm{out}}=V_{\mathrm{in}}\frac{R_{\mathrm{inf}}}{R_{\mathrm{sup}}+R_{\mathrm{inf}}}
+=V_{\mathrm{in}}\frac{2000}{3330}\approx0{,}6006V_{\mathrm{in}}.
+\end{equation}
+Para a tensão de entrada registrada de 4,7 V, obtém-se
+\[
+V_{\mathrm{out,calc}}=4{,}7\frac{2000}{3330}\approx2{,}823\ \mathrm{V},
+\]
+coerente com os 2,82 V anotados no registro do ensaio. Considerando os 4,73 V visíveis na fotografia,
+o resultado calculado é aproximadamente 2,841 V, coerente com os 2,84 V visíveis
+na foto da saída. Para uma entrada nominal de 5 V, o cálculo fornece cerca de
+3,003 V. Esses valores calculados pressupõem resistências nominais; não foi
+realizada análise experimental de tolerâncias, variação da fonte ou transientes.
+
+\begin{figure}[H]\centering
+\begin{minipage}{0.47\linewidth}\centering
+\includegraphics[width=\linewidth,height=7.0cm,keepaspectratio]{imagens/medicao-vin.jpeg}
+\par\small (a) Entrada: visor em 4,73 V.
+\end{minipage}\hfill
+\begin{minipage}{0.47\linewidth}\centering
+\includegraphics[width=\linewidth,height=7.0cm,keepaspectratio]{imagens/medicao-divisor.jpeg}
+\par\small (b) Saída: visor em 2,84 V.
+\end{minipage}
+\caption{Registros fotográficos das tensões em contínua. As anotações do ensaio registram 4,7 V e 2,82 V; as fotografias mostram 4,73 V e 2,84 V. A origem da diferença não foi determinada. Fonte: acervo do projeto.}
+\label{fig:tensoes}
+\end{figure}
+
+\nota{O teste em tensão contínua confirma o comportamento do divisor nas
+condições ensaiadas. Não mede o pico nem a forma dos pulsos reais do ECHO.
+A verificação desses pulsos com osciloscópio permanece pendente.}
+
+\clearpage
+\section{Funcionamento do firmware}
+\subsection{Organização e configuração}
+O firmware utiliza o framework Arduino no PlatformIO. O ambiente
+\arquivo{esp32dev} seleciona a placa \arquivo{esp32doit-devkit-v1}; o ambiente
+\arquivo{simulado} substitui a origem das leituras por dados sintéticos.
+A simulação compilada para ESP32 não equivale a executar o programa no computador.
+
+\begin{table}[H]\centering\small
+\caption{Responsabilidades dos principais arquivos.}
+\begin{tabularx}{\linewidth}{@{}p{4.8cm}Y@{}}\toprule
+Arquivo & Responsabilidade \\\midrule
+\arquivo{include/configuracao.h} & GPIOs, temporizações, limiares e confirmações. \\
+\arquivo{include/logica.h} & Validação, mediana e classificação com histerese. \\
+\arquivo{src/sensor.cpp} & Disparo, interrupção do ECHO e janela de aquisição. \\
+\arquivo{src/rede.cpp} & Wi-Fi, MQTT, JSON, reconexão e Last Will. \\
+\arquivo{src/main.cpp} & Coordenação e agendamento das publicações. \\
+\arquivo{include/secrets.example.h} & Modelo sem credenciais reais; os valores locais ficam em \arquivo{secrets.h}. \\\bottomrule
+\end{tabularx}
+\end{table}
+
+O arquivo local de credenciais deve permanecer fora do Git. Na ausência dele,
+o código utiliza o modelo de exemplo com a rede desabilitada. O identificador
+presente no código atual ainda é \arquivo{aluno1}; deve ser ajustado antes
+da integração com os usuários e tópicos reais. Nenhuma credencial real é
+incluída neste relatório ou no pacote para Overleaf.
+
+\subsection{Aquisição, validação e mediana}
+O pulso de ECHO representa o percurso de ida e volta da onda ultrassônica.
+Adotando a aproximação de velocidade do som usada no firmware,
+\begin{equation}
+d_{\mathrm{cm}}=\frac{0{,}0343\,t_{\mu\mathrm{s}}}{2}.
+\end{equation}
+O fator dois corresponde à ida e à volta. Não há compensação por temperatura.
+O código aceita distâncias de 2 a 400 cm e utiliza timeout de 25 ms por tentativa.
+
+Cada janela começa nominalmente a cada 500 ms e realiza cinco tentativas,
+separadas por pelo menos 65 ms. Em condições ideais de atendimento do loop,
+os disparos ocorrem aproximadamente em 0, 65, 130, 195 e 260 ms; o último eco
+deve terminar antes de aproximadamente 285 ms. Esses tempos descrevem o
+planejamento do código, sem medição instrumental do tempo real nesta montagem.
+
+Somente cinco leituras válidas permitem obter a mediana, isto é, o elemento
+central após ordenar os cinco valores. Uma janela com timeout ou leitura fora
+da faixa é descartada inteira. Se o atendimento atrasar e a janela ultrapassar
+500 ms, ela também é descartada. Não se completa uma janela com leituras de
+janelas anteriores nem se publica uma mediana parcial.
+
+A captura do ECHO é feita por interrupção; o loop atende uma máquina de estados,
+sem espera ocupada pelo pulso. No ESP32, uma seção crítica protege os dados
+compartilhados com a interrupção. A implementação evita \arquivo{pulseIn} e
+laços de espera de reconexão, mas a temporização real ainda depende do core,
+das bibliotecas e da carga de execução.
+
+\subsection{Histerese e confirmações: histórico da alteração}
+O limiar para ocupar é $d\leq30$ cm e o limiar para liberar é $d\geq40$ cm.
+Entre esses limites, preserva-se o estado conhecido e interrompe-se uma
+sequência de confirmação pendente. Uma janela inválida também interrompe a
+sequência. Ao iniciar, o estado é indefinido, até que haja confirmações suficientes.
+
+\begin{table}[H]\centering\small
+\caption{Distinção entre requisito, teste físico e código atual.}
+\begin{tabularx}{\linewidth}{@{}p{4cm}p{2.1cm}Y@{}}\toprule
+Referência & Confirmações & Evidência ou situação \\\midrule
+Manual, requisito R3 & 3 & Parâmetro exigido no documento fornecido. \\
+Teste físico inicial & 3 & Observou-se OCUPADO próximo de 20 cm e LIVRE próximo de 50 cm. \\
+Código atual & 5 & Alteração posterior em \arquivo{CONFIRMACOES}; build e testes host atuais verificados na publicação; versão efetivamente carregada nos ensaios não identificada. \\\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{A mudança de três para cinco é uma divergência em relação ao manual.}
+Ainda não foi estabelecida uma justificativa experimental para essa decisão, e o teste físico
+anterior não a valida. Sua manutenção ou reversão deverá ser decidida e
+documentada após os próximos ensaios e o alinhamento com o requisito do projeto.
+
+Como consequência teórica, cinco medianas consecutivas espaçadas de 500 ms
+abrangem cerca de 2 s entre a primeira e a quinta confirmação, contra cerca de
+1 s entre a primeira e a terceira. Isso não é uma latência física medida: o
+alinhamento da presença com a janela e a aquisição também influenciam o tempo.
+
+\subsection{Comunicação MQTT implementada}
+O código contém conexão Wi-Fi e MQTT, publicação periódica a cada 10 s desde
+o último envio aceito e publicação por mudança confirmada. Após reconexão,
+solicita o envio do estado atual quando houver mediana válida recente.
+Não mantém histórico persistente das transições durante indisponibilidade.
+
+Os tópicos seguem \arquivo{inatel/<id>/dados} e
+\arquivo{inatel/<id>/status}. O usuário padrão é \arquivo{esp-<id>}, com opção de definir outro login
+em \arquivo{MQTT_USERNAME} no arquivo local de credenciais. O client ID é
+\arquivo{esp32-<id>}. O exemplo abaixo ilustra o formato previsto;
+\textbf{não é uma mensagem capturada do broker}.
+\begin{lstlisting}
+{"dispositivo":"esp32-aluno1","projeto":"ocupacao",
+ "leituras":{"distancia_cm":20.8,"ocupado":1}}
+\end{lstlisting}
+
+ArduinoJson monta o JSON. As leituras usam QoS 0 e não são retidas. O status
+\arquivo{online} é retido ao conectar, e o Last Will \arquivo{offline} é
+registrado como retido antes da conexão. O keepalive é de 15 s; detectar uma
+queda não implica publicar o Last Will instantaneamente.
+
+O código agenda tentativas de Wi-Fi a cada 15 s e de MQTT a cada 5 s, com limite
+de 10 s para a tentativa MQTT. Falhas ao enfileirar telemetria geram nova
+tentativa após 1 s, sujeita à disponibilidade de medida recente. Aceitação na
+fila local em QoS 0 não garante entrega ao broker.
+
+São utilizadas AsyncMqttClient 0.9.0, AsyncTCP 3.3.2 e ArduinoJson 6.21.5,
+com plataforma espressif32 7.1.3. O PDF geral indica PubSubClient; manter um
+cliente assíncrono foi uma decisão de implementação para evitar a espera de
+conexão no loop. Essa diferença de biblioteca permanece documentada e não
+representa comprovação de funcionamento da rede.
+
+\section{Metodologia}
+O trabalho foi organizado em inspeção do código, verificações em computador,
+teste elétrico em contínua e ensaios físicos de leitura e classificação.
+As condições conhecidas e as lacunas do registro são descritas a seguir.
+
+\subsection{Inspeção e verificações em computador}
+Foram consultados os fontes atuais, o \arquivo{platformio.ini} e o registro
+\arquivo{docs/validacao-esp32.md}. Esse registro documenta builds bem-sucedidos
+dos ambientes real e simulado e testes host na etapa inicial, com três
+confirmações. Na preparação da publicação, o teste host do loop foi atualizado para usar
+as cinco confirmações configuradas. Os testes e builds atuais foram executados
+sem credenciais reais; nenhum upload foi realizado nessa preparação.
+A versão efetivamente carregada nas capturas físicas não foi identificada.
+
+Os testes host utilizam tempo e GPIOs substitutos para verificar mediana,
+faixa, timeout, janela incompleta, temporização lógica e histerese. O teste do
+loop substitui sensor e rede para verificar o agendamento de publicações e
+o tratamento de reconexão. Esses ensaios não executam rádio, broker nem os
+drivers reais da placa. Resultados antigos não devem ser transferidos
+automaticamente à nova configuração.
+
+\subsection{Teste do divisor em contínua}
+O divisor foi montado e alimentado pelo ponto VIN, mantendo
+ECHO e GPIO19 desconectados. Mediram-se VIN em relação ao GND e a saída do
+divisor em relação ao mesmo GND. Os valores foram comparados com a equação
+do divisor. As fotografias foram preservadas sem alteração dos visores.
+
+\subsection{Ensaios com sensor e régua}
+A versão anterior do firmware foi compilada, carregada e executada no ESP32. O monitor serial apresentou medianas e estado LIVRE. Ao aproximar um
+objeto para aproximadamente 20 cm e afastá-lo para aproximadamente 50 cm,
+a alternância OCUPADO/LIVRE foi observada com três confirmações.
+
+Foram registrados seis pares de distância de referência e leitura do sensor.
+Não foram registrados o número de repetições por posição, a dispersão, a
+temperatura, o tipo e a inclinação do alvo, o alinhamento ou o ponto de
+referência geométrico da régua. Os números são tratados como registros pontuais de
+comparação, sem inferir incerteza, repetibilidade ou uma calibração concluída.
+
+\section{Resultados obtidos}
+\subsection{Tensões do divisor}
+\begin{table}[H]\centering
+\caption{Tensões anotadas no ensaio e registradas nas fotografias.}
+\begin{tabularx}{\linewidth}{@{}Ycc@{}}\toprule
+Grandeza & Anotação do ensaio (V) & Fotografia (V) \\\midrule
+Entrada VIN--GND & 4,7 & 4,73 \\
+Saída do divisor--GND & 2,82 & 2,84 \\\bottomrule
+\end{tabularx}
+\end{table}
+Ambos os pares são coerentes com a razão nominal de aproximadamente 0,6006.
+Os registros não permitem afirmar que foram obtidos exatamente no mesmo
+instante, nem explicar a diferença entre transcrição e fotografia. Não se
+atribui essa diferença a uma causa não observada.
+
+\subsection{Comparação de distância com régua}
+Para cada par, calculou-se o desvio $e=d_{\mathrm{sensor}}-d_{\mathrm{régua}}$
+e seu módulo relativo, $100|e|/d_{\mathrm{régua}}$. O uso da régua como referência
+não implica ausência de erro no próprio posicionamento.
+
+\begin{table}[H]\centering
+\caption{Distâncias medidas e desvios calculados em relação à régua.}
+\label{tab:distancias}
+\begin{tabular}{@{}rrrr@{}}\toprule
+Régua (cm) & Sensor (cm) & Desvio (cm) & Desvio relativo (\%) \\\midrule
+50,0 & 52,0 & +2,0 & 4,0 \\
+40,0 & 41,8 & +1,8 & 4,5 \\
+30,0 & 30,8 & +0,8 & 2,7 \\
+20,0 & 20,8 & +0,8 & 4,0 \\
+10,0 & 10,5 & +0,5 & 5,0 \\
+5,0 & 5,9 & +0,9 & 18,0 \\\bottomrule
+\end{tabular}
+\end{table}
+
+Nos seis registros, a leitura do sensor foi superior à referência. O desvio
+absoluto médio deste conjunto é
+\[
+\frac{2{,}0+1{,}8+0{,}8+0{,}8+0{,}5+0{,}9}{6}
+\approx1{,}13\ \mathrm{cm},
+\]
+e o maior desvio absoluto observado foi 2,0 cm. Esses resultados resumem apenas
+os seis pares registrados; não constituem uma especificação de exatidão do
+dispositivo. O desvio relativo de 18\% a 5 cm decorre do desvio de 0,9 cm sobre
+uma referência pequena. Sem repetições, não se estima dispersão nem se ajusta
+uma correção de offset ou ganho.
+
+Uma leitura de 30,8 cm para uma referência física de 30 cm também mostra que
+o limiar de ocupação do firmware atua sobre a distância medida, não sobre uma
+distância física ideal. A instalação final e os limiares devem ser avaliados
+em conjunto. A simples comparação com régua não justifica manter ou alterar
+as confirmações.
+
+\subsection{Classificação de ocupação e alcance da evidência}
+Observou-se a transição para OCUPADO próximo de 20 cm e o retorno a LIVRE
+próximo de 50 cm, usando três confirmações. Não foram registradas medições de
+latência, sequência serial completa ou repetição sistemática da passagem rápida. Portanto, esses ensaios demonstram a alternância básica nas
+condições ensaiadas, sem concluir todos os testes exigidos pelo manual.
+
+\evidencia{serial-estados.png}{Inserir captura futura das medianas e dos estados no serial. Identificar a versão do firmware e o número de confirmações efetivamente carregado.}
+\evidencia{ensaio-regua.jpeg}{Inserir fotografia do sensor, alvo e régua, com posição da referência e distância legíveis. Os valores da Tabela~\ref{tab:distancias} já estão registrados; a fotografia deste ensaio ainda não foi incorporada.}
+
+\section{Pendências e plano de continuidade}
+\subsection{Firmware e validação física}
+Antes de ampliar a integração, deve-se confirmar a versão efetivamente carregada da
+configuração atual, repetir os ensaios e registrar a escolha entre três e cinco
+confirmações. Caso cinco seja mantido, a divergência precisa de decisão
+explícita em relação ao requisito R3, sem alegar uma melhoria não medida.
+
+Permanecem pendentes a medição dos pulsos de ECHO, a verificação instrumental
+dos intervalos de aquisição, os ensaios com ausência de eco, superfícies macias
+ou inclinadas, passagem rápida, latência e repetibilidade. Também deve ser
+definida a posição final do sensor e justificada a calibração dos limiares.
+
+\subsection{MQTT e broker}
+Após a configuração da rede, foram recebidos JSON e status no MQTT Explorer.
+Observaram-se estados ocupado e livre, status offline após o corte da alimentação
+e retorno para online após religar. O Mosquitto utilizado executava como serviço
+na VM. As evidências estão documentadas na atualização ao final desta seção.
+
+Ainda devem ser verificadas a regularidade dos intervalos de 10 s em série
+contínua, a latência por mudança, a queda e o retorno apenas do Wi-Fi, o reinício
+do broker e a recusa de acessos indevidos. O retorno de novas mensagens de dados
+após religar também permanece pendente. Devem ser registrados horários e modo
+real ou simulado.
+
+O broker deste projeto ainda deverá ser configurado em Docker com Mosquitto 2,
+persistência, reinício automático, proibição de acesso anônimo, senhas com hash
+e ACL por usuário. Será necessário demonstrar a recusa de clientes não
+autorizados e a impossibilidade de publicação pelo usuário leitor.
+
+\evidencia{mqtt-publicacoes.png}{Reservado para captura real das mensagens, tópicos e horários: envio periódico e mudança de estado. Não incluir senhas.}
+\evidencia{mqtt-reconexao-lastwill.png}{Reservado para queda, reconexão e status retido online/offline, com condições e horários do teste.}
+\evidencia{broker-acl.png}{Reservado para evidências do broker em Docker e dos testes de autenticação e ACL, sem exibir credenciais.}
+
+\subsection{Coletor e banco de dados}
+O coletor Python ainda não foi desenvolvido neste repositório. Deverá utilizar
+paho-mqtt 2.x, validar o JSON e as faixas e gravar as duas grandezas por mensagem
+válida. Deverá descartar mensagens inválidas com motivo registrado e recuperar
+a inscrição após reconexão.
+
+O MySQL ainda não foi implementado no projeto. Estão previstos o banco
+\arquivo{ctiot}, as tabelas \arquivo{dispositivos} e \arquivo{leituras}, o usuário
+restrito \arquivo{ctiot_app} e consultas parametrizadas. Os horários serão
+registrados pelo servidor. As consultas de ocupação em 24 h e por hora devem
+considerar que mensagens extras nas transições podem distorcer uma média
+simples das amostras. Nenhum resultado de ocupação histórica existe nesta etapa.
+
+\evidencia{coletor-validacao.png}{Reservado para logs do coletor aceitando mensagens válidas e recusando dados inválidos com o motivo.}
+\evidencia{banco-consultas.png}{Reservado para registros reais no MySQL e consultas conferidas com as mensagens e o serial.}
+
+\subsection{API REST e dashboard}
+A API FastAPI e o dashboard Grafana ainda não foram desenvolvidos. O contrato
+prevê quatro endpoints GET na porta 8000 \cite{escopo}:
+\begin{itemize}
+\item \arquivo{/api/dispositivos};
+\item \arquivo{/api/dispositivos/{nome}/ultima};
+\item \arquivo{/api/dispositivos/{nome}/leituras?grandeza=ocupado&horas=24};
+\item \arquivo{/api/dispositivos/{nome}/resumo?horas=24}.
+\end{itemize}
+As respostas deverão utilizar horário com fuso, incluir \arquivo{idade_s} na
+última leitura e validar parâmetros e dispositivos inexistentes.
+
+O Grafana deverá consultar somente a API via Infinity, mostrar estado,
+distância, linha do tempo de ocupação e percentual ocupado em 24 h, além de
+alertar ausência de dados recentes após 30 s e atualizar a cada 5 s.
+Deverá ser exportado o JSON do dashboard após sua implementação.
+
+\evidencia{api-endpoints.png}{Reservado para documentação e respostas reais da API: quatro endpoints, horários com fuso, idade dos dados, erros 404 e 422.}
+\evidencia{dashboard-grafana.png}{Reservado para dashboard integrado com dados reais, estado, distância, histórico, percentual ocupado e aviso de ausência de dados.}
+
+\subsection{Síntese de atendimento aos requisitos}
+\begin{longtable}{@{}p{1.7cm}p{4.4cm}p{9.1cm}@{}}
+\caption{Situação parcial frente ao manual; não equivale à conclusão dos marcos.}\\
+\toprule Requisito & Tema & Situação nesta versão \\\midrule\endfirsthead
+\toprule Requisito & Tema & Situação nesta versão \\\midrule\endhead
+R1 & Medição em 500 ms e ECHO protegido & Temporização implementada; leitura física realizada; divisor ensaiado em contínua. Pulsos e tempo real ainda não medidos. \\
+R2 & Mediana de cinco leituras & Implementada e verificada em host na versão inicial; medianas observadas no serial. \\
+R3 & Histerese e três confirmações & Teste físico inicial com três; código atual com cinco, divergência ainda sem justificativa experimental e sem confirmação de upload. \\
+R4 & MQTT, reconexão e Last Will & Mensagens e estados observados; Last Will por corte de energia e retorno online testados. Periodicidade prolongada, latência e quedas de rede/broker pendentes. \\
+R5 & Broker em Docker e segurança & Etapa futura no repositório atual. \\
+R6 & Coletor e gravação & Etapa futura. \\
+R7 & API com quatro endpoints & Etapa futura. \\
+R8 & Dashboard de ocupação & Etapa futura. \\
+R9 & Testes documentados & Parcial: registros de tensão, distância, ocupação, esquema KiCad e ERC; evidências de integração pendentes. \\\bottomrule
+\end{longtable}
+
+
+\subsection{Atualização dos ensaios MQTT em 13/11/2026}
+Foram observadas no MQTT Explorer mensagens nos tópicos
+\arquivo{inatel/aluno1/dados} e \arquivo{inatel/aluno1/status}, com client ID
+\arquivo{esp32-aluno1}. Registraram-se estado ocupado com aproximadamente
+31,8 cm e transição para livre com aproximadamente 116,2 cm. O estado ocupado
+na faixa de 30 a 40 cm é coerente com a manutenção do estado anterior pela histerese.
+
+Após cortar a alimentação do ESP32, observou-se status offline, caracterizando
+o teste básico de Last Will. Após religar, o status voltou para online.
+Não foi conferida a retomada das mensagens de dados após esse retorno.
+Um intervalo próximo de 10 s foi observado no histórico, mas a regularidade
+prolongada e a latência da publicação por mudança ainda não foram medidas.
+As capturas estão preservadas em \arquivo{docs/evidencias/mqtt/} no repositório.
+
+O broker utilizado era um serviço Mosquitto na VM, não um container Docker.
+Esses resultados não comprovam testes de ACL, recusa de acessos indevidos ou
+retenção por nova assinatura. O número de confirmações em execução nas capturas
+não foi identificado por versão do firmware. O código atual utiliza cinco;
+o manual exige três e a divergência continua sem justificativa experimental.
+
+\section{Considerações parciais}
+Os resultados obtidos demonstram o funcionamento inicial do conjunto
+ESP32--HC-SR04 para leitura de distância e alternância básica de ocupação com
+três confirmações. O ensaio em contínua apresentou tensões coerentes com o
+divisor montado. As comparações com régua identificaram desvios positivos nos
+seis pontos avaliados, sem dados suficientes para concluir uma calibração.
+
+O sistema completo ainda não foi validado. A configuração atual de cinco
+confirmações precisa de identificação do firmware carregado, novos ensaios e decisão
+documentada frente ao manual. A integração MQTT foi iniciada; permanecem os ensaios de robustez e o
+desenvolvimento das camadas de servidor. Esta versão deverá ser atualizada com as
+evidências correspondentes, sem converter atividades planejadas em resultados.
+
+\begin{thebibliography}{9}
+\bibitem{manual} Material do treinamento. \textit{Manual do projeto: monitor de
+ocupação}. PDF fornecido ao aluno, 7 páginas, sem data indicada nesta referência.
+Requisitos R1--R9 e critérios de validação, especialmente pp.~1--6.
+\bibitem{escopo} Material do treinamento. \textit{CTIoT -- Escopo geral dos
+projetos IoT}. PDF fornecido ao aluno, 18 páginas, sem data indicada nesta
+referência. Contratos, etapas e escolhas técnicas, especialmente pp.~5--12 e 15.
+\bibitem{codigo} Arquivos locais do projeto \textit{projeto-iot-miguelr}.
+\arquivo{firmware/} e \arquivo{docs/validacao-esp32.md}. Inspeção nesta versão
+de 13 de novembro de 2026. O registro de validação refere-se à configuração
+anterior com três confirmações.
+\bibitem{ensaios} Registros experimentais do projeto. Medições de tensão,
+distância e ocupação e fotografias da montagem e dos instrumentos.
+Datas individuais dos ensaios não registradas.
+\end{thebibliography}
+\end{document}
