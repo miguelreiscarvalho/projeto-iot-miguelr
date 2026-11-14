@@ -14,8 +14,9 @@ uint32_t ultimaPublicacao = 0, ultimaTentativa = 0;
 
 void setup() {
   Serial.begin(115200);
-  Serial.println(SENSOR_SIMULADO ? F("MODO SIMULADO: dados sinteticos.") : F("MODO SENSOR: requer montagem e calibracao."));
-  sensor.iniciar(); Rede::iniciar();
+  Serial.println(F("Monitor de ocupacao: sensor HC-SR04."));
+  sensor.iniciar();
+  Rede::iniciar();
 }
 
 void loop() {

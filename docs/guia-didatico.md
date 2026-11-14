@@ -35,8 +35,8 @@ A temperatura altera a velocidade do som; compensacao e opcional futura.
 sensor.cpp usa uma pequena maquina de estados: intervalo, TRIG e espera do eco.
 Nao fica parado esperando o ECHO. A interrupcao registra rapidamente subida,
 descida e duracao; o loop converte depois. volatile informa que esses valores
-podem mudar pela interrupcao. A copia usa uma secao critica portMUX compartilhada com a ISR no ESP32
-(noInterrupts/interrupts apenas no substituto do teste host) e e curta; nao se faz JSON, serial, rede ou ordenacao dentro da interrupcao.
+podem mudar pela interrupcao. A cópia usa uma seção crítica portMUX compartilhada com a ISR no ESP32
+e é curta; nao se faz JSON, serial, rede ou ordenacao dentro da interrupcao.
 
 ## 3. Como cinco leituras cabem em 500 ms?
 
@@ -89,12 +89,11 @@ Apos reconexao, envia o estado atual assim que existe mediana recente valida.
 Mudancas confirmadas tambem pedem publicacao imediata na mesma passagem pelo
 loop. Se a rede estiver indisponivel, a tentativa aguardara sua recuperacao.
 
-## 6. Como testar sem circuito e como ligar depois?
+## 6. Montagem e ensaios
 
-O ambiente simulado usa valores em torno de 60 e 20 cm, um pico isolado por
-janela e um periodo de falhas de 5 s a cada 30 s. Nao toca nos GPIOs do sensor.
-O serial informa MODO SIMULADO. Sem secrets.h, a rede fica desligada; nao
-e necessario colocar senhas para compilar ou rodar os testes no computador.
+O firmware foi preparado exclusivamente para o HC-SR04 conectado ao ESP32.
+Sem secrets.h, a rede fica desabilitada; as medições do sensor permanecem ativas.
+As credenciais devem ser preenchidas apenas no arquivo local ignorado pelo Git.
 
 Montagem futura proposta, ainda NAO validada:
 

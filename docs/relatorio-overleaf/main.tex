@@ -133,7 +133,7 @@ função presente no código não comprova seu funcionamento em rede.
 \begin{tabularx}{\linewidth}{@{}p{3.3cm}Y@{}}\toprule
 Categoria & Situação registrada \\\midrule
 Medição ou teste físico realizado & Divisor em tensão contínua; execução no ESP32; medianas no serial; alternância de estado com três confirmações; seis comparações com régua. \\
-Verificação em computador & Builds inicial real e simulado; testes host da versão anterior, com três confirmações, conforme registro local. \\
+Verificação em computador & Compilação do firmware para ESP32, sem execução da placa nessa verificação. \\
 Implementado, sem validação nesta montagem & Regularidade prolongada de publicação, latência por mudança, quedas de Wi-Fi/broker, controles de acesso e identificação da configuração carregada nos ensaios. \\
 Etapa futura neste repositório & Broker em Docker e ACL, coletor Python, MySQL, API FastAPI, Grafana e integração completa. \\\bottomrule
 \end{tabularx}
@@ -312,10 +312,9 @@ A verificação desses pulsos com osciloscópio permanece pendente.}
 \clearpage
 \section{Funcionamento do firmware}
 \subsection{Organização e configuração}
-O firmware utiliza o framework Arduino no PlatformIO. O ambiente
-\arquivo{esp32dev} seleciona a placa \arquivo{esp32doit-devkit-v1}; o ambiente
-\arquivo{simulado} substitui a origem das leituras por dados sintéticos.
-A simulação compilada para ESP32 não equivale a executar o programa no computador.
+O firmware utiliza o framework Arduino no PlatformIO. O único ambiente de
+compilação, \arquivo{esp32dev}, seleciona a placa
+\arquivo{esp32doit-devkit-v1}. O programa utiliza o HC-SR04 conectado ao ESP32.
 
 \begin{table}[H]\centering\small
 \caption{Responsabilidades dos principais arquivos.}
@@ -375,7 +374,7 @@ sequência. Ao iniciar, o estado é indefinido, até que haja confirmações suf
 Referência & Confirmações & Evidência ou situação \\\midrule
 Manual, requisito R3 & 3 & Parâmetro exigido no documento fornecido. \\
 Teste físico inicial & 3 & Observou-se OCUPADO próximo de 20 cm e LIVRE próximo de 50 cm. \\
-Código atual & 5 & Alteração posterior em \arquivo{CONFIRMACOES}; build e testes host atuais verificados na publicação; versão efetivamente carregada nos ensaios não identificada. \\\bottomrule
+Código atual & 5 & Alteração posterior em \arquivo{CONFIRMACOES}; compilação atual verificada na publicação; versão efetivamente carregada nos ensaios não identificada. \\\bottomrule
 \end{tabularx}
 \end{table}
 
@@ -426,21 +425,14 @@ O trabalho foi organizado em inspeção do código, verificações em computador
 teste elétrico em contínua e ensaios físicos de leitura e classificação.
 As condições conhecidas e as lacunas do registro são descritas a seguir.
 
-\subsection{Inspeção e verificações em computador}
+\subsection{Inspeção e compilação}
 Foram consultados os fontes atuais, o \arquivo{platformio.ini} e o registro
-\arquivo{docs/validacao-esp32.md}. Esse registro documenta builds bem-sucedidos
-dos ambientes real e simulado e testes host na etapa inicial, com três
-confirmações. Na preparação da publicação, o teste host do loop foi atualizado para usar
-as cinco confirmações configuradas. Os testes e builds atuais foram executados
-sem credenciais reais; nenhum upload foi realizado nessa preparação.
-A versão efetivamente carregada nas capturas físicas não foi identificada.
-
-Os testes host utilizam tempo e GPIOs substitutos para verificar mediana,
-faixa, timeout, janela incompleta, temporização lógica e histerese. O teste do
-loop substitui sensor e rede para verificar o agendamento de publicações e
-o tratamento de reconexão. Esses ensaios não executam rádio, broker nem os
-drivers reais da placa. Resultados antigos não devem ser transferidos
-automaticamente à nova configuração.
+\arquivo{docs/validacao-esp32.md}. O firmware foi compilado no ambiente
+\arquivo{esp32dev}, em uma cópia sem credenciais reais.
+A compilação verifica os fontes e as dependências, mas não comprova o
+funcionamento elétrico ou de rede. Nenhum upload foi realizado durante essa
+verificação. Os ensaios de bancada são descritos separadamente; a versão
+carregada nas capturas MQTT não foi identificada por hash.
 
 \subsection{Teste do divisor em contínua}
 O divisor foi montado e alimentado pelo ponto VIN, mantendo
@@ -541,8 +533,7 @@ na VM. As evidências estão documentadas na atualização ao final desta seçã
 Ainda devem ser verificadas a regularidade dos intervalos de 10 s em série
 contínua, a latência por mudança, a queda e o retorno apenas do Wi-Fi, o reinício
 do broker e a recusa de acessos indevidos. O retorno de novas mensagens de dados
-após religar também permanece pendente. Devem ser registrados horários e modo
-real ou simulado.
+após religar também permanece pendente. Devem ser registrados horários e a versão do firmware utilizada.
 
 O broker deste projeto ainda deverá ser configurado em Docker com Mosquitto 2,
 persistência, reinício automático, proibição de acesso anônimo, senhas com hash
@@ -595,7 +586,7 @@ Deverá ser exportado o JSON do dashboard após sua implementação.
 \toprule Requisito & Tema & Situação nesta versão \\\midrule\endfirsthead
 \toprule Requisito & Tema & Situação nesta versão \\\midrule\endhead
 R1 & Medição em 500 ms e ECHO protegido & Temporização implementada; leitura física realizada; divisor ensaiado em contínua. Pulsos e tempo real ainda não medidos. \\
-R2 & Mediana de cinco leituras & Implementada e verificada em host na versão inicial; medianas observadas no serial. \\
+R2 & Mediana de cinco leituras & Implementada; medianas observadas no monitor serial durante o ensaio de bancada. \\
 R3 & Histerese e três confirmações & Teste físico inicial com três; código atual com cinco, divergência ainda sem justificativa experimental e sem confirmação de upload. \\
 R4 & MQTT, reconexão e Last Will & Mensagens e estados observados; Last Will por corte de energia e retorno online testados. Periodicidade prolongada, latência e quedas de rede/broker pendentes. \\
 R5 & Broker em Docker e segurança & Etapa futura no repositório atual. \\
@@ -648,8 +639,8 @@ projetos IoT}. PDF fornecido ao aluno, 18 páginas, sem data indicada nesta
 referência. Contratos, etapas e escolhas técnicas, especialmente pp.~5--12 e 15.
 \bibitem{codigo} Arquivos locais do projeto \textit{projeto-iot-miguelr}.
 \arquivo{firmware/} e \arquivo{docs/validacao-esp32.md}. Inspeção nesta versão
-de 13 de novembro de 2026. O registro de validação refere-se à configuração
-anterior com três confirmações.
+de 13 de novembro de 2026. O registro de validação descreve a compilação do programa para o sensor
+conectado à placa e diferencia essa verificação dos ensaios físicos.
 \bibitem{ensaios} Registros experimentais do projeto. Medições de tensão,
 distância e ocupação e fotografias da montagem e dos instrumentos.
 Datas individuais dos ensaios não registradas.

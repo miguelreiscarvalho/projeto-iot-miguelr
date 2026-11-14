@@ -7,8 +7,8 @@ consulte [estado-atual.md](estado-atual.md).
 | Requisito | Implementacao | Evidencia necessaria |
 | --- | --- | --- |
 | R1 - 500 ms, ECHO protegido | configuracao.h, sensor.cpp; proposta de divisor no guia | Temporizacao e tensao na bancada pendentes |
-| R2 - mediana de 5 validas | logica.h e sensor.cpp, descartam janela incompleta | Testes host; regua pendente |
-| R3 - histerese e 3 confirmacoes | Logica::Ocupacao | Testes host; calibracao e passagem rapida pendentes |
+| R2 - mediana de 5 validas | logica.h e sensor.cpp, descartam janela incompleta | Medições pontuais com régua registradas; repetibilidade pendente |
+| R3 - histerese e 3 confirmacoes | Logica::Ocupacao | Alternância observada na bancada; calibração e passagem rápida pendentes |
 | R4 - MQTT 10 s, mudanca, reconexao, LWT | main.cpp e rede.cpp | Compilacao; broker/placa pendentes |
 | JSON por biblioteca | ArduinoJson em rede.cpp | Build; captura no broker pendente |
 | Credenciais fora do Git | secrets.example.h e .gitignore | Verificacao do indice Git |

@@ -1,9 +1,8 @@
 # Plano de testes e evidencias
 
-Nao confundir build, teste com tempo/GPIO falsos, simulacao na placa e hardware real.
-Registros iniciais: validacao-etapa1.md e validacao-esp32.md.
-Situacao atual: [estado-atual.md](estado-atual.md); a tabela original abaixo
-e historica e nao substitui esse registro posterior.
+Diferencie compilação de execução no ESP32 e teste físico.
+O registro [estado-atual.md](estado-atual.md) descreve os resultados obtidos;
+a tabela abaixo lista os ensaios e a situação documentada.
 
 | Caso | Como provocar / esperado | Situacao fisica |
 | --- | --- | --- |
@@ -22,5 +21,5 @@ e historica e nao substitui esse registro posterior.
 | Mensagem invalida | ocupado=7 / coletor descarta com motivo | Pendente, etapa 2 |
 | VM reinicia | Reiniciar VM / broker sobe, demais componentes recuperam conforme configuracao | Pendente |
 
-Em cada execucao futura registrar data, modo (real/simulado), versoes, montagem,
+Em cada execucao futura registrar data, versão do firmware, montagem,
 entrada, resultado obtido e arquivo da evidencia. Nunca incluir senhas em prints.

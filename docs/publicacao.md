@@ -3,7 +3,7 @@
 ## Conteúdo selecionado
 
 - Firmware modular ESP32 e exemplo de configuração sem credenciais reais.
-- Testes host e configuração PlatformIO com bibliotecas fixadas.
+- Configuração PlatformIO para o HC-SR04 físico, com bibliotecas fixadas.
 - Projeto KiCad criado manualmente, esquema em PDF e registro ERC.
 - Relatório parcial em LaTeX, PDF revisado, ZIP para Overleaf e fotografias.
 - Capturas MQTT de estados e status, sem telas de configuração de senhas.
@@ -34,25 +34,18 @@ manualmente em `hardware/MonitorOcupacao/`.
    configuração de rede, programas ou binários do firmware.
 7. Confirmação de que o exemplo mantém `REDE_CONFIGURADA false` e placeholders.
 
-A varredura anterior a este registro examinou 47 arquivos no índice, 7 membros
-do ZIP, 4 documentos PDF (incluindo o membro do ZIP) e 10 imagens contando as
-cópias internas do pacote. Não foram encontradas ocorrências nas verificações
-descritas. Este registro acrescenta um arquivo Markdown ao conjunto publicado.
-Essa revisão é específica desta versão e deve ser repetida em futuras mudanças;
-não constitui garantia universal de ausência de dados sensíveis.
+A revisão considera os arquivos selecionados para a publicação, incluindo o
+conteúdo do pacote Overleaf, os textos dos PDFs e as imagens. As credenciais
+locais permanecem excluídas. Essa conferência deve ser repetida em futuras
+mudanças e não constitui garantia universal de ausência de dados sensíveis.
 
-## Compilação e testes
+## Verificação técnica
 
-- PlatformIO `esp32dev`: SUCCESS em cópia limpa, sem `secrets.h`.
-- PlatformIO `simulado`: SUCCESS na mesma condição.
-- Testes host: mediana, faixa, valores inválidos, temporização lógica e captura
-  simulada do ECHO passaram. O teste da lógica mantém o caso de três confirmações.
-- Teste do `main.cpp`: passou com as cinco confirmações do código atual,
-  periodicidade lógica, troca de estado, dados antigos/inválidos, reconexão
-  simulada e retry da fila. A rede nesse teste é um substituto, não um broker real.
-- ERC do esquema manual: zero violações nas verificações habilitadas. As quatro
+- Firmware compilado no ambiente esp32dev em cópia limpa sem secrets.h.
+- A compilação não executa a placa nem comprova comportamento físico.
+- ERC do esquema manual: zero violações nas verificações habilitadas; quatro
   verificações desativadas permanecem descritas no registro original.
-- LaTeX recompilado e PDF de 16 páginas renderizado e revisado; referências resolvidas.
+- Relatório LaTeX recompilado, renderizado e revisado, com referências resolvidas.
 
 O login antes fixo no fonte passou para a macro opcional `MQTT_USERNAME` no
 arquivo local ignorado. O login já utilizado foi preservado localmente; sem a

@@ -47,19 +47,10 @@ Abra a pasta **firmware/** como projeto PlatformIO. No terminal dessa pasta:
 
 ```powershell
 python -m platformio run -e esp32dev
-python -m platformio run -e simulado
-python test/run_host.py
 ```
 
-O ambiente simulado compila para ESP32 com dados sintéticos; executá-lo ainda
-exige placa. Os testes host executam no computador com Python e g++.
-No Windows, o script também reconhece o compilador de teste do PlatformIO:
-
-```powershell
-python -m platformio pkg install --global --tool platformio/toolchain-gccmingw32
-```
-
-`CXX` permite escolher outro compilador. Para upload e monitor serial:
+Compilar não exige que a placa esteja conectada. Para enviar o programa ao
+ESP32 e acompanhar as mensagens no monitor serial:
 
 ```powershell
 python -m platformio run -e esp32dev -t upload
@@ -87,7 +78,7 @@ Git antes de novos commits.
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `firmware/` | Sensor, lógica, rede, configuração e testes host |
+| `firmware/` | Sensor, lógica, rede e configuração |
 | `hardware/MonitorOcupacao/` | Projeto manual do KiCad, PDF do esquema e ERC |
 | `docs/` | Contrato MQTT, estado atual, registros históricos e relatório |
 | `docs/relatorio-overleaf/` | Fontes LaTeX, imagens e prévia do relatório parcial |

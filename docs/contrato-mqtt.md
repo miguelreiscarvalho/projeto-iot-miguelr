@@ -32,12 +32,6 @@ uma mensagem ainda pode ser perdida em uma queda. Falha ao enfileirar tenta
 novamente apos 1 s, sem atrasar medicao. O estado confirmado mais recente tem
 prioridade; nao se promete entregar cada transicao durante indisponibilidade.
 
-## Simular futuramente pelo terminal
-
-Com broker configurado na etapa 2, use um cliente autorizado e publique exatamente
-o JSON acima no topico de dados. Nao cole senhas na linha de comando ou no Git.
-Identifique evidencias de simulacao separadamente das leituras fisicas.
-
 ## Usuario local opcional
 
 O padrao continua esp-<ALUNO>. Caso o broker de desenvolvimento ja use outro

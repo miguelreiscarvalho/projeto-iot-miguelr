@@ -63,8 +63,8 @@ no Overleaf ou no ZIP. O pacote deste relatório não inclui esses arquivos.
 - Testes físicos iniciais de ocupação: **três** confirmações.
 - Código atual: **cinco** confirmações; alteração posterior, sem confirmação
   da versão carregada nos ensaios físicos e sem justificativa experimental estabelecida.
-- A preparação da publicação incluiu novos builds sem credenciais e testes host; não foi realizado novo upload.
-- Builds e testes host anteriores foram citados como registros da versão inicial.
+- A preparação da publicação incluiu compilação sem credenciais; não foi realizado novo upload.
+- A compilação e os ensaios físicos estão documentados separadamente.
 - MQTT recebeu ensaios básicos de publicação, estados, Last Will por corte de energia e retorno online; consulte a atualização do relatório e ../estado-atual.md.
 - Broker em Docker, coletor, banco, API e Grafana são etapas futuras neste repositório.
 - Os seis pares régua/sensor são registros pontuais: sem repetições, não permitem

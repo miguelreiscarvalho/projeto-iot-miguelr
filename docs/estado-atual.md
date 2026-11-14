@@ -59,10 +59,9 @@ local. Sem essa macro opcional, o código usa o padrão esp-<ALUNO>. A configura
 local existente foi preservada. Nenhum upload para o ESP32 foi realizado nesta
 preparação; os ensaios físicos acima ocorreram anteriormente.
 
-O teste host do loop foi ajustado para usar CONFIRMACOES da configuração, em vez
-de esperar sempre três confirmações. A lógica parametrizada de três continua
-coberta pelos testes existentes. Resultados da revisão de publicação estão em
-[publicacao.md](publicacao.md).
+A compilação do firmware para o sensor físico é verificada separadamente
+dos ensaios de bancada. Compilar não comprova comportamento elétrico ou de rede.
+Consulte [validacao-esp32.md](validacao-esp32.md) e [publicacao.md](publicacao.md).
 
 ## Etapas futuras
 
