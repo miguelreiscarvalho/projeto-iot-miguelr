@@ -21,8 +21,8 @@ grafana/data/
 *-backups/
 **/.history/
 
-# Prototipo automatico anterior; o projeto manual esta em hardware/MonitorOcupacao/
-/hardware/kicad/
+# Prototipo automatico anterior; o projeto manual esta em docs/hardware/MonitorOcupacao/
+/docs/hardware/kicad/
 
 # Saidas duplicadas/temporarias do LaTeX
 **/main.pdf
