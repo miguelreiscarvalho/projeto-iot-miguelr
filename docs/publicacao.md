@@ -19,7 +19,7 @@ copiadas para a árvore pública; são obtidas pelo gerenciador de dependências
 logs dos serviços, `.pio`, binários/ELF/executáveis e intermediários do LaTeX.
 Sessões, locks e histórico local do KiCad também foram excluídos.
 O protótipo automático anterior não foi publicado: o projeto válido é o criado
-manualmente em `hardware/MonitorOcupacao/`.
+manualmente em `docs/hardware/MonitorOcupacao/`.
 
 ## Verificações realizadas antes do envio
 

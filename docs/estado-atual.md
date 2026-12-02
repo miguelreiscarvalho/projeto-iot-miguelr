@@ -35,7 +35,7 @@ Comparações pontuais com régua, sem séries de repetição ou incerteza estim
 | 5 | 5,9 |
 
 Foi observada alternância OCUPADO/LIVRE em hardware na configuração inicial de
-três confirmações. O esquema manual do KiCad e seu ERC estão em hardware/.
+três confirmações. O esquema manual do KiCad e seu ERC estão em docs/hardware/.
 
 ## MQTT observado posteriormente
 
