@@ -4,18 +4,18 @@ Configure o mesmo <id> no firmware, broker, coletor e API. Exemplo ilustrativo:
 
 | Campo | Valor |
 | --- | --- |
-| id do aluno | aluno1 (substituir) |
-| dispositivo e client ID | esp32-aluno1 |
-| usuario do dispositivo | esp-aluno1 |
-| topico de dados | inatel/aluno1/dados |
-| topico de status | inatel/aluno1/status |
+| id do aluno | miguelr |
+| dispositivo e client ID | esp32-miguelr |
+| usuario do dispositivo | esp-miguelr |
+| topico de dados | inatel/miguelr/dados |
+| topico de status | inatel/miguelr/status |
 | projeto | ocupacao |
 
 Dados: QoS 0, nao retidos, a cada 10 s desde o ultimo envio e na mudanca
 confirmada. Tambem envia apos a reconexao quando ha medida valida recente.
 
 ```json
-{"dispositivo":"esp32-aluno1","projeto":"ocupacao","leituras":{"distancia_cm":37.2,"ocupado":1}}
+{"dispositivo":"esp32-miguelr","projeto":"ocupacao","leituras":{"distancia_cm":37.2,"ocupado":1}}
 ```
 
 distancia_cm e numerico, entre 2 e 400 cm. ocupado e inteiro 0 ou 1.
@@ -27,15 +27,16 @@ Keepalive de 15 s; offline nao e instantaneo ao tirar a energia: depende de o
 broker detectar a perda da sessao. Nao usamos desligamento gracioso como teste
 do Last Will. A implementacao nao armazena historico offline.
 
-QoS 0 nao confirma entrega. Sucesso de publish significa entrada na fila local;
-uma mensagem ainda pode ser perdida em uma queda. Falha ao enfileirar tenta
-novamente apos 1 s, sem atrasar medicao. O estado confirmado mais recente tem
+QoS 0 nao confirma entrega. Sucesso de publish significa que a mensagem foi
+escrita no socket; ainda pode ser perdida em uma queda. Se o envio falhar, nova
+tentativa apos 1 s, sem atrasar a medicao. O estado confirmado mais recente tem
 prioridade; nao se promete entregar cada transicao durante indisponibilidade.
 
-## Usuario local opcional
+## Usuario e client ID
 
-O padrao continua esp-<ALUNO>. Caso o broker de desenvolvimento ja use outro
-login, defina MQTT_USERNAME exclusivamente em include/secrets.h; sem essa
-macro, o firmware deriva o usuario do identificador. A ACL deve autorizar os
-topicos inatel/<id>/dados e inatel/<id>/status, inclusive o Last Will.
-O client ID, os topicos e o JSON continuam derivados de ALUNO.
+O usuario no broker e sempre esp-<ALUNO> (esp-miguelr) e o client ID e
+esp32-<ALUNO> (esp32-miguelr). Sao coisas diferentes: o usuario e o login
+conferido pelo arquivo de senhas e pela ACL; o client ID apenas identifica a
+sessao. Ambos, os topicos e o JSON sao derivados de ALUNO no main.cpp; o
+secrets.h guarda so a senha. A ACL deve autorizar escrita em
+inatel/<id>/dados e inatel/<id>/status, inclusive para o Last Will.

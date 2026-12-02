@@ -12,9 +12,12 @@ desenvolvimento e não constitui uma entrega integralmente validada.
   permanecem registradas; não se atribui uma causa não verificada.
 - Os pulsos reais de ECHO ainda não foram medidos com osciloscópio.
 - O código usa janelas de 500 ms, mediana de cinco leituras válidas, limiares
-  de 30/40 cm e CONFIRMACOES = 5. Janelas incompletas são descartadas.
-- O manual pede três confirmações. A troca para cinco foi posterior ao ensaio
-  físico inicial; ainda não há justificativa experimental para essa divergência.
+  de 30/40 cm e CONFIRMACOES = 3. Janelas incompletas são descartadas.
+- CONFIRMACOES voltou a 3, como exige o manual. O identificador passou de
+  aluno1 para miguelr (tópicos inatel/miguelr/...); as capturas antigas com
+  aluno1 são registros da época.
+- Em 02/12/2026 o MQTT passou de AsyncMqttClient para PubSubClient, a biblioteca
+  indicada no escopo geral. Essa versão ainda não foi testada na placa.
 - A versão exata carregada nas capturas MQTT não foi identificada por hash;
   as capturas não provam sozinhas o número de confirmações executado na placa.
 
@@ -54,10 +57,10 @@ pelo projeto final.
 
 ## Verificações na preparação da publicação
 
-O login MQTT que estava fixo no fonte passou para MQTT_USERNAME no secrets.h
-local. Sem essa macro opcional, o código usa o padrão esp-<ALUNO>. A configuração
-local existente foi preservada. Nenhum upload para o ESP32 foi realizado nesta
-preparação; os ensaios físicos acima ocorreram anteriormente.
+O usuário MQTT do ESP é esp-miguelr, derivado de ALUNO no main.cpp; o client ID
+é esp32-miguelr. O secrets.h local guarda só a senha (a antiga macro
+MQTT_USERNAME deixou de ser usada pelo código). Nenhum upload para o ESP32 foi
+realizado nesta preparação; os ensaios físicos acima ocorreram anteriormente.
 
 A compilação do firmware para o sensor físico é verificada separadamente
 dos ensaios de bancada. Compilar não comprova comportamento elétrico ou de rede.

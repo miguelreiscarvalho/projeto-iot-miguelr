@@ -26,18 +26,15 @@ Consulte [o estado atual e suas limitações](docs/estado-atual.md).
 | Aquisição | Janela de 500 ms, cinco tentativas separadas por pelo menos 65 ms |
 | Filtro | Mediana de cinco leituras válidas; janela incompleta é descartada |
 | Histerese | Ocupa ≤30 cm; libera ≥40 cm |
-| Confirmações no código atual | **5** |
+| Confirmações no código atual | **3** |
 | Publicação prevista | A cada 10 s desde o último envio aceito e nas mudanças confirmadas |
 
-**Divergência:** o manual exige três confirmações. O teste físico inicial utilizou
-três; a alteração posterior para cinco não tem justificativa experimental
-estabelecida. Os limiares precisam ser calibrados na instalação final.
 
 O divisor foi ensaiado em tensão contínua. As fotografias mostram 4,73 V na
 entrada e 2,84 V na saída; os picos reais do ECHO ainda não foram medidos.
 Não conecte o ECHO de 5 V diretamente ao GPIO19.
 
-O [projeto KiCad criado manualmente](hardware/README.md) representa as conexões.
+O [projeto KiCad](hardware/README.md) representa as conexões.
 J2 é uma interface lógica; seus números não são a posição física dos headers da
 DEVKIT. O PCB ainda não tem layout desenvolvido.
 
@@ -63,9 +60,10 @@ Nenhum upload é feito automaticamente ao compilar ou alterar credenciais.
 
 1. Copie `firmware/include/secrets.example.h` para `secrets.h` na mesma pasta.
 2. Preencha somente na cópia o SSID, senha do Wi-Fi, IPv4 do broker e senha MQTT.
-3. Ative `REDE_CONFIGURADA`. Ajuste `ALUNO` em `configuracao.h` para seu id.
-4. O usuário padrão é `esp-<ALUNO>`. Para um login já existente no broker, defina
-   a macro opcional `MQTT_USERNAME` somente em `secrets.h`.
+3. Ative `REDE_CONFIGURADA`. Ajuste `ALUNO` no inicio de `firmware/src/main.cpp` para seu id.
+4. O usuário no broker é sempre `esp-<ALUNO>` (aqui, `esp-miguelr`), derivado
+   no código. Não confundir com o client ID `esp32-<ALUNO>`. A senha desse
+   usuário vai em `MQTT_PASSWORD`.
 5. Confira a ACL dos tópicos `inatel/<id>/dados` e `inatel/<id>/status`; recompile
    e faça upload. Sem `secrets.h`, o projeto compila com a rede desabilitada.
 
@@ -91,10 +89,12 @@ Git antes de novos commits.
   na banda de histerese interrompem a sequência de confirmação.
 - Nenhuma telemetria com distância inválida ou antiga. Status online indica
   sessão MQTT, não saúde do sensor.
-- AsyncMqttClient/AsyncTCP evita espera de conexão no loop. É uma escolha
-  diferente do PubSubClient indicado no PDF geral e permanece documentada.
+- MQTT com PubSubClient, a biblioteca indicada no escopo geral. A conexão é
+  síncrona: cada tentativa (a cada 5 s) pode parar o loop por alguns segundos
+  se a VM estiver inacessível, e as janelas do sensor desse período são
+  descartadas. Com Wi-Fi e broker no ar, o loop não espera a rede.
 - ArduinoJson monta o payload; dados com QoS 0 e sem retenção; status online e
-  Last Will offline retidos. Aceitação na fila não confirma entrega.
+  Last Will offline retidos. Envio pelo socket não confirma entrega.
 - Sem histórico persistente de transições durante indisponibilidade.
 - O loop usa captura de ECHO por interrupção e timers; não garante tempo real.
 

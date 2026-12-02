@@ -15,12 +15,8 @@ nesta revisão.
 
 - Janelas de 500 ms e mediana de cinco leituras válidas.
 - Descarte de janela incompleta, fora da faixa ou atrasada.
-- Histerese com limiares de 30/40 cm e cinco confirmações no código atual.
+- Histerese com limiares de 30/40 cm e três confirmações no código atual.
 - MQTT periódico, envio por mudança, reconexão e Last Will.
-
-O manual exige três confirmações. O ensaio físico inicial utilizou três;
-a configuração posterior de cinco ainda precisa de justificativa experimental.
-A versão carregada nas capturas MQTT não foi identificada por hash.
 
 ## Resultados físicos e pendências
 
@@ -29,5 +25,5 @@ a alternância de estados e os testes básicos MQTT. A tensão dos pulsos ECHO,
 os tempos reais, a regularidade prolongada de publicação e os ensaios de queda
 apenas do Wi-Fi e reinício do broker continuam pendentes.
 
-A diferença entre AsyncMqttClient/AsyncTCP e o PubSubClient indicado no material
-está documentada no README e no relatório.
+O MQTT usa PubSubClient, a biblioteca indicada no escopo geral. O efeito da
+conexão síncrona sobre o loop está descrito no README.

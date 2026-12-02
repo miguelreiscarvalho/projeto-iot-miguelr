@@ -7,6 +7,6 @@
 // Use IPv4 da VM para evitar resolucao DNS sincrona no loop.
 #define MQTT_IPV4 "192.0.2.1"
 #define MQTT_PASSWORD "PREENCHER_LOCALMENTE"
-// Opcional: usuario ja existente no broker. Sem esta definicao usa esp-<ALUNO>.
-// #define MQTT_USERNAME "esp-seuidentificador"
+// Senha do usuario esp-<ALUNO> no broker. O usuario (esp-<ALUNO>) e o client ID
+// (esp32-<ALUNO>) sao montados no main.cpp a partir de ALUNO.
 // Depois de preencher os valores locais, altere REDE_CONFIGURADA para true.
