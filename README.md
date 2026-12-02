@@ -34,7 +34,7 @@ O divisor foi ensaiado em tensão contínua. As fotografias mostram 4,73 V na
 entrada e 2,84 V na saída; os picos reais do ECHO ainda não foram medidos.
 Não conecte o ECHO de 5 V diretamente ao GPIO19.
 
-O [projeto KiCad](hardware/README.md) representa as conexões.
+O [projeto KiCad](docs/hardware/README.md) representa as conexões.
 J2 é uma interface lógica; seus números não são a posição física dos headers da
 DEVKIT. O PCB ainda não tem layout desenvolvido.
 
@@ -77,7 +77,7 @@ Git antes de novos commits.
 | Pasta | Conteúdo |
 | --- | --- |
 | `firmware/` | Sensor, lógica, rede e configuração |
-| `hardware/MonitorOcupacao/` | Projeto manual do KiCad, PDF do esquema e ERC |
+| `docs/hardware/MonitorOcupacao/` | Projeto manual do KiCad, PDF do esquema e ERC |
 | `docs/` | Contrato MQTT, estado atual, registros históricos e relatório |
 | `docs/relatorio-overleaf/` | Fontes LaTeX, imagens e prévia do relatório parcial |
 | `docs/relatorio-iot-overleaf.zip` | Pacote de fontes para importar no Overleaf |
