@@ -1,5 +1,10 @@
 # Revisão da publicação pública — 13/11/2026
 
+> Registro histórico da primeira publicação. Desde então: o firmware passou a
+> ser um único `main.cpp` (agora com 3 vagas), a macro `MQTT_USERNAME` deixou
+> de existir e o relatório LaTeX saiu do repositório. O estado atual está em
+> [estado-atual.md](estado-atual.md).
+
 ## Conteúdo selecionado
 
 - Firmware modular ESP32 e exemplo de configuração sem credenciais reais.

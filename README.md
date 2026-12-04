@@ -1,42 +1,62 @@
 # Monitor de ocupação IoT
 
-Projeto em desenvolvimento do treinamento IoT: **ESP32 DEVKIT V1 (ESP-WROOM-32)**
-e **um HC-SR04**, com filtragem, detecção de ocupação e comunicação MQTT.
+Projeto do treinamento IoT: **ESP32 DEVKIT V1 (ESP-WROOM-32)** e **três
+HC-SR04**, um por vaga, com filtragem, detecção de ocupação e comunicação MQTT.
 
 ## Estado atual
 
-Há leituras reais de distância, alternância LIVRE/OCUPADO e mensagens recebidas
-no MQTT Explorer. O teste básico de Last Will após cortar a alimentação e o
-retorno do status online ao religar foram observados. A regularidade de 10 s,
-a latência de publicação por mudança, a recuperação de quedas de Wi-Fi/broker e
-os controles de acesso ainda precisam de validação específica.
+Semana 1 (firmware e MQTT) praticamente concluída. Em 03/12/2026, com o
+firmware de 1 sensor, foram testados na placa: ocupar, liberar, passagem
+rápida, sensor desconectado, periodicidade de 10 s, queda do Wi-Fi e Last Will.
+Os três sensores foram montados, com divisor medido, e checados com régua.
 
-O Mosquitto utilizado nos testes roda como serviço na VM. A migração para Docker,
-o coletor, MySQL, FastAPI e Grafana ainda não foram desenvolvidos neste projeto.
-Consulte [o estado atual e suas limitações](docs/estado-atual.md).
+O firmware atual atende as 3 vagas, mas **ainda não foi testado na placa**.
+Também não foram feitos a calibração dos limiares nas vagas reais e o caso da
+superfície macia.
+
+O Mosquitto usado nos testes roda como serviço na VM. A migração para Docker, o
+coletor, MySQL, FastAPI e Grafana pertencem às próximas semanas.
+
+Detalhes em [estado atual](docs/estado-atual.md) e
+[plano de testes](docs/plano-de-testes.md).
 
 ## Hardware e parâmetros
 
 | Item | Configuração |
 | --- | --- |
 | Placa PlatformIO | `esp32doit-devkit-v1` |
-| TRIG | GPIO18 |
-| ECHO | GPIO19, após divisor |
-| Divisor montado | 1 kΩ + 330 Ω em série; 2 kΩ da saída ao GND |
-| Aquisição | Janela de 500 ms, cinco tentativas separadas por pelo menos 65 ms |
-| Filtro | Mediana de cinco leituras válidas; janela incompleta é descartada |
-| Histerese | Ocupa ≤30 cm; libera ≥40 cm |
-| Confirmações no código atual | **3** |
-| Publicação prevista | A cada 10 s desde o último envio aceito e nas mudanças confirmadas |
+| Vaga 1 | TRIG GPIO18, ECHO GPIO19 |
+| Vaga 2 | TRIG GPIO21, ECHO GPIO22 |
+| Vaga 3 | TRIG GPIO15, ECHO GPIO23 |
+| Divisor (um por ECHO) | 1 kΩ + 330 Ω em série; 2 kΩ da saída ao GND |
+| Aquisição | `pulseIn()` em rodízio, um disparo a cada 33 ms; cada sensor a cada ~100 ms |
+| Filtro | Mediana de 5 leituras por vaga, a cada ~500 ms; uma leitura inválida invalida a medida |
+| Histerese | Ocupa ≤ 30 cm; libera ≥ 40 cm (limiares de bancada, não calibrados) |
+| Confirmações | 3 medidas seguidas, por vaga |
+| Publicação | A cada 10 s, na mudança de estado e após reconectar |
 
+Os divisores foram ensaiados em tensão contínua: saídas de 2,84 V, 2,75 V e
+2,73 V. O pico do pulso real do ECHO não foi medido (sem osciloscópio). Nunca
+conecte o ECHO de 5 V diretamente ao ESP32.
 
-O divisor foi ensaiado em tensão contínua. As fotografias mostram 4,73 V na
-entrada e 2,84 V na saída; os picos reais do ECHO ainda não foram medidos.
-Não conecte o ECHO de 5 V diretamente ao GPIO19.
+O GPIO15 participa do boot do ESP32; por isso é usado como TRIG (saída).
 
-O [projeto KiCad](docs/hardware/README.md) representa as conexões.
-J2 é uma interface lógica; seus números não são a posição física dos headers da
-DEVKIT. O PCB ainda não tem layout desenvolvido.
+O [projeto KiCad](docs/hardware/README.md) representa as conexões da vaga 1;
+as outras duas são iguais, com os pinos da tabela acima.
+
+## Mensagem MQTT
+
+Tópico `inatel/miguelr/dados`, QoS 0, sem retenção:
+
+```json
+{"dispositivo":"esp32-miguelr","projeto":"ocupacao",
+ "leituras":{"distancia_cm_1":155.2,"ocupado_1":0,"distancia_cm_2":20.1,"ocupado_2":1}}
+```
+
+Uma vaga com medida inválida ou estado ainda indefinido fica fora da mensagem
+(no exemplo, a vaga 3). Status `online`/`offline` (Last Will), retidos, em
+`inatel/miguelr/status`. Contrato completo em
+[contrato-mqtt.md](docs/contrato-mqtt.md).
 
 ## Compilar e testar
 
@@ -54,50 +74,55 @@ python -m platformio run -e esp32dev -t upload
 python -m platformio device monitor -b 115200
 ```
 
-Nenhum upload é feito automaticamente ao compilar ou alterar credenciais.
+O serial mostra uma linha por medida, por exemplo:
+`Vaga 1: 155.2 cm LIVRE | Vaga 2: invalida | Vaga 3: 20.1 cm OCUPADO`.
 
 ## Configuração local de Wi-Fi e MQTT
 
 1. Copie `firmware/include/secrets.example.h` para `secrets.h` na mesma pasta.
 2. Preencha somente na cópia o SSID, senha do Wi-Fi, IPv4 do broker e senha MQTT.
-3. Ative `REDE_CONFIGURADA`. Ajuste `ALUNO` no inicio de `firmware/src/main.cpp` para seu id.
+3. Ative `REDE_CONFIGURADA`. Ajuste `ALUNO` no início de `firmware/src/main.cpp`.
 4. O usuário no broker é sempre `esp-<ALUNO>` (aqui, `esp-miguelr`), derivado
    no código. Não confundir com o client ID `esp32-<ALUNO>`. A senha desse
    usuário vai em `MQTT_PASSWORD`.
 5. Confira a ACL dos tópicos `inatel/<id>/dados` e `inatel/<id>/status`; recompile
    e faça upload. Sem `secrets.h`, o projeto compila com a rede desabilitada.
 
-A publicação não inclui credenciais reais, `.env`, arquivos de senhas do broker,
-dados dos serviços nem binários do firmware. Um binário compilado com credenciais
-pode contê-las. O `.gitignore` protege esses arquivos; confira sempre o índice
-Git antes de novos commits.
+O repositório não inclui credenciais reais, `.env`, arquivos de senhas do
+broker, dados dos serviços nem binários do firmware (um binário compilado pode
+conter as credenciais). O `.gitignore` protege esses arquivos; confira sempre o
+índice Git antes de novos commits.
 
 ## Estrutura
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `firmware/` | Sensor, lógica, rede e configuração |
-| `docs/hardware/MonitorOcupacao/` | Projeto manual do KiCad, PDF do esquema e ERC |
-| `docs/` | Contrato MQTT, estado atual, registros históricos e relatório |
-| `docs/relatorio-overleaf/` | Fontes LaTeX, imagens e prévia do relatório parcial |
-| `docs/relatorio-iot-overleaf.zip` | Pacote de fontes para importar no Overleaf |
-| `broker/`, `servidor/`, `banco/`, `grafana/` | Orientações para etapas futuras |
+| `firmware/` | Projeto PlatformIO: `src/main.cpp` e `include/secrets.example.h` |
+| `docs/` | Contrato MQTT, estado atual, plano de testes e guia do firmware |
+| `docs/evidencias/` | Prints e fotos dos ensaios |
+| `docs/hardware/` | Projeto manual do KiCad, PDF do esquema e ERC |
+| `broker/`, `servidor/`, `banco/`, `grafana/` | Orientações para as próximas semanas |
 
 ## Decisões e limites
 
-- Estado inicial indefinido, até completar as confirmações; falhas ou leituras
-  na banda de histerese interrompem a sequência de confirmação.
-- Nenhuma telemetria com distância inválida ou antiga. Status online indica
-  sessão MQTT, não saúde do sensor.
+- **Leitura com `pulseIn()`**, conteúdo do curso, com espera máxima de 25 ms.
+  O loop não usa `delay()`: cada leitura acontece quando chega a hora dela
+  (`millis()`).
+- **Rodízio entre os sensores** para caber 5 leituras de cada um em ~500 ms
+  sem que um dispare enquanto o outro espera o eco. A interferência entre
+  sensores ainda precisa ser verificada na montagem.
+- **Uma mensagem com as 3 vagas**, com grandezas `distancia_cm_N` e
+  `ocupado_N`, para caber no banco de "uma linha por grandeza". Formato a
+  confirmar com o instrutor.
+- Estado inicial indefinido até completar as confirmações; medidas inválidas
+  ou na banda de histerese reiniciam a sequência de confirmação.
+- Nenhuma telemetria com distância inválida, antiga ou inventada. Status
+  online indica sessão MQTT, não saúde dos sensores.
 - MQTT com PubSubClient, a biblioteca indicada no escopo geral. A conexão é
-  síncrona: cada tentativa (a cada 5 s) pode parar o loop por alguns segundos
-  se a VM estiver inacessível, e as janelas do sensor desse período são
-  descartadas. Com Wi-Fi e broker no ar, o loop não espera a rede.
-- ArduinoJson monta o payload; dados com QoS 0 e sem retenção; status online e
-  Last Will offline retidos. Envio pelo socket não confirma entrega.
-- Sem histórico persistente de transições durante indisponibilidade.
-- O loop usa captura de ECHO por interrupção e timers; não garante tempo real.
-
-Os documentos antigos retratam etapas anteriores. O [estado atual](docs/estado-atual.md)
-e o [registro de publicação](docs/publicacao.md) identificam o que foi verificado
-nesta versão, sem declarar concluídos os testes ainda pendentes.
+  síncrona: com a VM inacessível, cada tentativa (a cada 5 s) pode parar o
+  loop por alguns segundos. Na queda do Wi-Fi testada, a medição ficou
+  suspensa por ~55 s até o ESP detectar a perda da rede; como não há histórico
+  sem rede, nada que seria enviado se perde, e a reconexão foi automática.
+- ArduinoJson monta o payload; distância com 1 casa decimal.
+- Os limiares de 30/40 cm são de bancada; a calibração nas vagas reais não foi
+  feita.

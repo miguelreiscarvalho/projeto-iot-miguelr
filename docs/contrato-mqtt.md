@@ -1,6 +1,6 @@
-# Contrato MQTT - adaptado para ESP32
+# Contrato MQTT - adaptado para ESP32 com 3 vagas
 
-Configure o mesmo <id> no firmware, broker, coletor e API. Exemplo ilustrativo:
+Configure o mesmo <id> no firmware, broker, coletor e API.
 
 | Campo | Valor |
 | --- | --- |
@@ -11,26 +11,55 @@ Configure o mesmo <id> no firmware, broker, coletor e API. Exemplo ilustrativo:
 | topico de status | inatel/miguelr/status |
 | projeto | ocupacao |
 
-Dados: QoS 0, nao retidos, a cada 10 s desde o ultimo envio e na mudanca
-confirmada. Tambem envia apos a reconexao quando ha medida valida recente.
+## Dados
+
+QoS 0, nao retidos. Publicados a cada 10 s desde o ultimo envio, na hora em
+que alguma vaga muda de estado e logo depois de (re)conectar ao broker.
+
+Uma unica mensagem leva todas as vagas validas:
 
 ```json
-{"dispositivo":"esp32-miguelr","projeto":"ocupacao","leituras":{"distancia_cm":37.2,"ocupado":1}}
+{"dispositivo":"esp32-miguelr","projeto":"ocupacao","leituras":{"distancia_cm_1":37.2,"ocupado_1":0,"distancia_cm_2":20.1,"ocupado_2":1,"distancia_cm_3":155.2,"ocupado_3":0}}
 ```
 
-distancia_cm e numerico, entre 2 e 400 cm. ocupado e inteiro 0 ou 1.
-Nao ha timestamp inventado pelo ESP; o coletor futuro marcara o recebimento.
-Na falha do sensor nao se envia zero, NaN, null, -1 ou valor antigo.
+Grandezas, para cada vaga N (1, 2 ou 3):
 
-Status: texto simples `online` ao conectar e Last Will `offline`, ambos retidos.
-Keepalive de 15 s; offline nao e instantaneo ao tirar a energia: depende de o
-broker detectar a perda da sessao. Nao usamos desligamento gracioso como teste
-do Last Will. A implementacao nao armazena historico offline.
+| Grandeza | Unidade | Faixa valida |
+| --- | --- | --- |
+| distancia_cm_N | cm, 1 casa decimal | 2 a 400 |
+| ocupado_N | inteiro | 0 ou 1 |
 
-QoS 0 nao confirma entrega. Sucesso de publish significa que a mensagem foi
-escrita no socket; ainda pode ser perdida em uma queda. Se o envio falhar, nova
-tentativa apos 1 s, sem atrasar a medicao. O estado confirmado mais recente tem
-prioridade; nao se promete entregar cada transicao durante indisponibilidade.
+Os nomes seguem as grandezas do projeto de ocupacao (distancia_cm, ocupado) com
+o numero da vaga no final, e cabem no formato "uma linha por grandeza" do banco.
+O coletor deve validar cada grandeza pelo nome sem o sufixo.
+
+Uma vaga com medida invalida (sensor solto, sem eco, fora da faixa) ou com
+estado ainda indefinido (antes das 3 primeiras confirmacoes) fica **fora** da
+mensagem. Na falha do sensor nao se envia zero, NaN, null, -1 nem valor antigo.
+Se nenhuma vaga estiver valida, nada e publicado.
+
+A distancia e a mediana da medida mais recente; ocupado e o estado confirmado.
+Por isso pode haver, por pouco tempo, distancia abaixo de 30 cm com ocupado 0
+(ou acima de 40 cm com ocupado 1), ate as 3 confirmacoes.
+
+Nao ha timestamp no payload: o ESP nao tem relogio confiavel e o coletor marca
+o horario de recebimento.
+
+## Status
+
+Texto simples `online` ao conectar e Last Will `offline`, ambos retidos.
+Keep-alive de 15 s: o offline nao e instantaneo ao tirar a energia, depende de
+o broker detectar a perda da sessao (~1,5 x o keep-alive). O desligamento
+gracioso (mqtt.disconnect) nao e usado, porque impediria o Last Will.
+
+Status online indica sessao MQTT ativa, nao saude dos sensores.
+
+## Entrega
+
+QoS 0 nao confirma entrega: sucesso de publish significa que a mensagem foi
+escrita no socket. Se o envio falhar, nova tentativa na medida seguinte
+(~0,5 s). O firmware nao guarda historico sem rede; durante uma queda, as
+transicoes de estado nao sao reenviadas depois.
 
 ## Usuario e client ID
 

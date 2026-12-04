@@ -2,328 +2,298 @@
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
-#include <math.h>
 
-// Apenas as credenciais continuam em um arquivo local, ignorado pelo Git.
+// Credenciais ficam em secrets.h.
+// Sem esse arquivo, é usado o secrets.example.h, que nao conecta a nada.
 #if __has_include("secrets.h")
 #include "secrets.h"
 #else
 #include "secrets.example.h"
 #endif
 
-// 1. CONFIGURACOES: pinos, intervalos e limites de ocupacao.
-// Identificador usado nos topicos e nas mensagens MQTT.
-constexpr char ALUNO[] = "miguelr";
-constexpr uint8_t TRIG = 18;  // GPIO18 no ESP32 DEVKIT V1
-constexpr uint8_t ECHO = 19;  // GPIO19, SOMENTE depois do divisor de tensao
-constexpr uint32_t MEDICAO_MS = 500;
-constexpr uint32_t ENTRE_DISPAROS_US = 65000;
-constexpr uint32_t ECO_TIMEOUT_US = 25000;
-constexpr uint32_t PUBLICACAO_MS = 10000;
-constexpr uint32_t WIFI_RETRY_MS = 15000;
-constexpr uint32_t MQTT_RETRY_MS = 5000;
-constexpr uint16_t MQTT_PORT = 1883;
-// Hipoteses para desenvolver a logica; precisam de calibracao na montagem final.
-constexpr float OCUPAR_CM = 30.0f;
-constexpr float LIBERAR_CM = 40.0f;
-constexpr uint8_t CONFIRMACOES = 3;
-static_assert(OCUPAR_CM < LIBERAR_CM, "Histerese exige dois limiares ordenados");
-static_assert(4 * ENTRE_DISPAROS_US + ECO_TIMEOUT_US < MEDICAO_MS * 1000,
-              "As cinco tentativas precisam caber na janela");
+// =====================================================================
+// 1. CONFIGURACOES
+// =====================================================================
+const char* ALUNO = "miguelr";   // usado nos topicos, no client ID e no usuario
 
-// 2. MEDIDA: resultado de uma janela de cinco leituras.
-struct Medida {
-  bool valida = false;
-  float cm = 0;
-  uint32_t instanteMs = 0;
-};
+// Um HC-SR04 por vaga. Posicao 0 = vaga 1, posicao 1 = vaga 2, posicao 2 = vaga 3.
+const int NUM_VAGAS = 3;
+const int PINO_TRIG[NUM_VAGAS] = {18, 21, 15};
+const int PINO_ECHO[NUM_VAGAS] = {19, 22, 23};   // ECHO SEMPRE passando pelo divisor!
 
-// 3. FUNCOES AUXILIARES: tempo, distancia e mediana.
-// Subtracao sem sinal continua funcionando quando millis()/micros() transbordam.
-bool decorreu(uint32_t agora, uint32_t antes, uint32_t intervalo) {
-  return uint32_t(agora - antes) >= intervalo;
+// Medicao: os 3 sensores disparam em rodizio, um a cada 33 ms.
+// 3 sensores x 5 leituras x 33 ms = cerca de 500 ms por medida completa.
+// Cada sensor dispara de novo so depois de ~100 ms (proximo do valor passado no datasheet de 60 ms).
+const int LEITURAS_POR_MEDIDA = 5;
+const int INTERVALO_DISPARO_MS = 33;
+const int TIMEOUT_ECO_US = 25000;   // sem eco em 25 ms (~4 m): leitura invalida
+
+// Ocupacao com histerese: ocupa com <= 30 cm, libera com >= 40 cm.
+// Entre 30 e 40 cm o estado nao muda. Limiares ainda nao calibrados na instalacao.
+const float OCUPAR_CM = 30;
+const float LIBERAR_CM = 40;
+const int CONFIRMACOES = 3;          // medidas seguidas para trocar de estado
+
+// Rede
+const int PUBLICACAO_MS = 10000;     // publica a cada 10 s (e na hora, se mudar)
+const int WIFI_TENTATIVA_MS = 15000;
+const int MQTT_TENTATIVA_MS = 5000;
+const int MQTT_PORTA = 1883;
+
+// =====================================================================
+// 2. SENSOR: uma leitura e a mediana
+// =====================================================================
+
+// Dispara um sensor e mede o eco. Retorna a distancia em cm, ou -1 se invalida.
+float medirDistancia(int vaga) {
+  digitalWrite(PINO_TRIG[vaga], LOW);
+  delayMicroseconds(2);
+  digitalWrite(PINO_TRIG[vaga], HIGH);    // pulso de 10 us inicia a medicao
+  delayMicroseconds(10);
+  digitalWrite(PINO_TRIG[vaga], LOW);
+
+  // pulseIn devolve a duracao do pulso do ECHO em us, ou 0 se nao houve eco.
+  long duracao = pulseIn(PINO_ECHO[vaga], HIGH, TIMEOUT_ECO_US);
+  if (duracao == 0) return -1;
+
+  // Som a 343 m/s = 0,0343 cm por us. Divide por 2 porque o som vai e volta.
+  float cm = duracao * 0.0343 / 2;
+  if (cm < 2 || cm > 400) return -1;      // fora da faixa do sensor
+  return cm;
 }
 
-// Medida valida se for finita e estiver dentro do alcance do sensor.
-bool distanciaValida(float cm) {
-  return isfinite(cm) && cm >= 2.0f && cm <= 400.0f;
-}
-
-// Calcula a mediana de cinco valores validos; retorna false se algum for invalido.
-bool mediana5(const float* valores, size_t n, float& resultado) {
-  if (n != 5) return false;
-  float copia[5];
-  for (size_t i = 0; i < 5; ++i) {
-    if (!distanciaValida(valores[i])) return false;
-    copia[i] = valores[i];
+// Mediana de 5 leituras. Se alguma for invalida (-1), a medida inteira e invalida.
+float calcularMediana(float valores[]) {
+  float ordenados[LEITURAS_POR_MEDIDA];
+  for (int i = 0; i < LEITURAS_POR_MEDIDA; i++) {
+    if (valores[i] < 0) return -1;
+    ordenados[i] = valores[i];
   }
-  for (size_t i = 1; i < 5; ++i) {
-    float v = copia[i]; size_t j = i;
-    while (j > 0 && copia[j - 1] > v) { copia[j] = copia[j - 1]; --j; }
-    copia[j] = v;
-  }
-  resultado = copia[2];
-  return true;
-}
-
-// 4. OCUPACAO: histerese e confirmacoes consecutivas.
-bool ocupacaoConhecida = false;
-int8_t estadoOcupacao = 0, candidatoOcupacao = -1;
-uint8_t contagemOcupacao = 0;
-
-
-// Atualiza o estado de ocupacao com base na mediana da distancia.
-// Retorna true se houve mudanca de estado; false caso contrario.
-// Se a mediana estiver dentro da banda de histerese, o estado nao muda.
-bool atualizarOcupacao(bool valida, float cm) {
-  if (!valida || !distanciaValida(cm)) { contagemOcupacao = 0; candidatoOcupacao = -1; return false; }
-  int8_t alvo = cm <= OCUPAR_CM ? 1 : (cm >= LIBERAR_CM ? 0 : -1);
-  // Dentro da banda mantem estado; interrompe confirmacoes consecutivas.
-  if (alvo < 0 || (ocupacaoConhecida && alvo == estadoOcupacao)) {
-    contagemOcupacao = 0; candidatoOcupacao = -1; return false;
-  }
-  if (alvo != candidatoOcupacao) { candidatoOcupacao = alvo; contagemOcupacao = 0; }
-  if (++contagemOcupacao < CONFIRMACOES) return false;
-  estadoOcupacao = alvo; ocupacaoConhecida = true; contagemOcupacao = 0; candidatoOcupacao = -1;
-  return true;
-}
-
-// 5. SENSOR: disparo e leitura do ECHO sem bloquear o loop.
-enum FaseSensor { INTERVALO, TRIGGER, ESPERANDO_ECO };
-FaseSensor faseSensor = INTERVALO;
-uint32_t janelaMs = 0, disparoUs = 0;
-bool janelaAtiva = false, medidaPronta = false;
-uint8_t tentativas = 0, leiturasValidas = 0;
-float valores[5] = {};
-Medida resultadoSensor;
-
-// Declaracoes para funcoes chamadas antes de sua definicao neste arquivo.
-void concluirTentativa(bool valida, float cm);
-void concluirJanela();
-
-portMUX_TYPE ecoMux = portMUX_INITIALIZER_UNLOCKED;
-volatile bool armado = false, subiu = false, terminou = false;
-volatile uint32_t subidaUs = 0, larguraUs = 0;
-void IRAM_ATTR ecoMudou() {
-  portENTER_CRITICAL_ISR(&ecoMux);
-  if (armado) {
-    const uint32_t agora = micros();
-    if (digitalRead(ECHO)) {
-      if (!subiu) { subidaUs = agora; subiu = true; }
-    } else if (subiu) {
-      larguraUs = agora - subidaUs; terminou = true; armado = false;
-    }
-  }
-  portEXIT_CRITICAL_ISR(&ecoMux);
-}
-
-void iniciarSensor() {
-  janelaMs = millis() - MEDICAO_MS;
-  pinMode(TRIG, OUTPUT); digitalWrite(TRIG, LOW);
-  pinMode(ECHO, INPUT);
-  attachInterrupt(digitalPinToInterrupt(ECHO), ecoMudou, CHANGE);
-}
-
-void disparar(uint32_t agoraUs) {
-  disparoUs = agoraUs;
-  // Se ECHO ja esta alto, rejeita a tentativa em vez de medir pulso velho.
-  if (digitalRead(ECHO)) { concluirTentativa(false, 0); return; }
-  faseSensor = TRIGGER;
-  digitalWrite(TRIG, HIGH);
-}
-
-void concluirTentativa(bool valida, float cm) {
-  if (valida && distanciaValida(cm)) valores[leiturasValidas++] = cm;
-  ++tentativas;
-  faseSensor = INTERVALO;
-  if (tentativas == 5) concluirJanela();
-}
-
-void concluirJanela() {
-  portENTER_CRITICAL(&ecoMux); armado = false; portEXIT_CRITICAL(&ecoMux);
-  digitalWrite(TRIG, LOW);
-  resultadoSensor.valida = mediana5(valores, leiturasValidas, resultadoSensor.cm);
-  resultadoSensor.instanteMs = millis();
-  medidaPronta = true; janelaAtiva = false; faseSensor = INTERVALO;
-}
-
-void atualizarSensor() {
-  const uint32_t agoraMs = millis(), agoraUs = micros();
-  if (janelaAtiva && decorreu(agoraMs, janelaMs, MEDICAO_MS)) {
-    // Janela estourou: nunca reutiliza mediana parcial ou atrasada.
-    leiturasValidas = 0; concluirJanela(); return;
-  }
-  if (!janelaAtiva && decorreu(agoraMs, janelaMs, MEDICAO_MS)) {
-    janelaMs = agoraMs; janelaAtiva = true; tentativas = leiturasValidas = 0;
-    disparar(agoraUs); return;
-  }
-  if (!janelaAtiva) return;
-  if (faseSensor == TRIGGER && decorreu(agoraUs, disparoUs, 10)) {
-    portENTER_CRITICAL(&ecoMux);
-    subiu = terminou = false; armado = true;
-    portEXIT_CRITICAL(&ecoMux);
-    digitalWrite(TRIG, LOW); faseSensor = ESPERANDO_ECO;
-  }
-  if (faseSensor == ESPERANDO_ECO) {
-    portENTER_CRITICAL(&ecoMux);
-    const bool completo = terminou;
-    const uint32_t largura = larguraUs;
-    if (completo || decorreu(agoraUs, disparoUs, ECO_TIMEOUT_US)) armado = false;
-    portEXIT_CRITICAL(&ecoMux);
-    if (completo) {
-      // d = v*t/2; 343 m/s = 0.0343 cm/us.
-      concluirTentativa(largura <= ECO_TIMEOUT_US, largura * 0.0343f / 2.0f);
-    } else if (decorreu(agoraUs, disparoUs, ECO_TIMEOUT_US)) {
-      concluirTentativa(false, 0);
-    }
-  }
-  if (janelaAtiva && faseSensor == INTERVALO &&
-      decorreu(agoraUs, disparoUs, ENTRE_DISPAROS_US)) disparar(agoraUs);
-}
-
-bool retirarMedida(Medida& medida) {
-  if (!medidaPronta) return false;
-  medida = resultadoSensor; medidaPronta = false; return true;
-}
-
-// 6. REDE: Wi-Fi, MQTT (PubSubClient) e publicacao de mensagens.
-// O PubSubClient e sincrono: connect() espera a resposta do broker. Por isso a
-// conexao so e tentada a cada MQTT_RETRY_MS. Se o broker recusar (porta fechada,
-// senha errada), a falha e rapida; se a VM estiver inacessivel, o loop pode
-// ficar alguns segundos parado nessa tentativa e as janelas do sensor desse
-// periodo sao descartadas.
-WiFiClient wifiCliente;
-PubSubClient mqtt(wifiCliente);
-char dispositivo[64], usuario[64], dados[96], status[96];
-IPAddress endereco;
-bool habilitada = false, mqttEstavaConectado = false;
-bool reconectou = false, statusPendente = false;
-uint32_t ultimoWifi = 0, ultimoMqtt = 0, ultimoStatus = 0;
-
-void iniciarRede() {
-  // Sem identificadores arbitrarios em topicos/JSON e sem truncamentos silenciosos.
-  const size_t tamanho = strlen(ALUNO);
-  bool idValido = tamanho > 0 && tamanho <= 40;
-  for (size_t i = 0; i < tamanho; ++i)
-    idValido &= (ALUNO[i] >= 'a' && ALUNO[i] <= 'z') ||
-                (ALUNO[i] >= '0' && ALUNO[i] <= '9');
-  habilitada = REDE_CONFIGURADA && idValido && endereco.fromString(MQTT_IPV4);
-  if (!habilitada) { Serial.println(F("Rede desabilitada: conferir configuracao local.")); return; }
-  // Padrao do projeto: client ID esp32-<id> e usuario no broker esp-<id>.
-  snprintf(dispositivo, sizeof(dispositivo), "esp32-%s", ALUNO);
-  snprintf(usuario, sizeof(usuario), "esp-%s", ALUNO);
-  snprintf(dados, sizeof(dados), "inatel/%s/dados", ALUNO);
-  snprintf(status, sizeof(status), "inatel/%s/status", ALUNO);
-  WiFi.persistent(false); WiFi.mode(WIFI_STA); WiFi.setAutoReconnect(true);
-  mqtt.setServer(endereco, MQTT_PORT);
-  mqtt.setKeepAlive(15);       // o broker declara o ESP perdido apos ~1,5 x 15 s
-  mqtt.setSocketTimeout(2);    // espera maxima pela resposta do broker, em segundos
-  mqtt.setBufferSize(256);     // cabe o JSON e o topico
-  ultimoWifi = millis() - WIFI_RETRY_MS;
-  ultimoMqtt = millis() - MQTT_RETRY_MS;
-}
-
-// Uma tentativa de conexao MQTT, ja com o Last Will "offline" retido.
-bool conectarMqtt() {
-  Serial.println(F("Tentando MQTT..."));
-  const bool ok = mqtt.connect(dispositivo, usuario, MQTT_PASSWORD,
-                               status, 0, true, "offline", true);
-  if (!ok) Serial.printf("MQTT falhou (estado %d); nova tentativa em %lu s.\n",
-                         mqtt.state(), (unsigned long)(MQTT_RETRY_MS / 1000));
-  return ok;
-}
-
-void atualizarRede() {
-  if (!habilitada) return;
-  const uint32_t agora = millis();
-  if (WiFi.status() != WL_CONNECTED) {
-    if (mqttEstavaConectado) {
-      // Fecha so o socket. mqtt.disconnect() mandaria DISCONNECT ao broker,
-      // que entenderia uma saida normal e NAO publicaria o Last Will.
-      wifiCliente.stop(); mqttEstavaConectado = false;
-      Serial.println(F("Wi-Fi caiu; MQTT interrompido."));
-    }
-    if (decorreu(agora, ultimoWifi, WIFI_RETRY_MS)) {
-      ultimoWifi = agora; WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-      Serial.println(F("Tentando Wi-Fi (sem exibir credenciais)."));
-    }
-    return;
-  }
-  if (mqtt.connected()) {
-    mqtt.loop();  // mantem o keep-alive e processa respostas do broker
-  } else {
-    if (mqttEstavaConectado) {
-      mqttEstavaConectado = false; ultimoMqtt = agora;
-      Serial.println(F("MQTT desconectado; nova tentativa agendada."));
-    }
-    if (decorreu(agora, ultimoMqtt, MQTT_RETRY_MS)) {
-      ultimoMqtt = agora;
-      if (conectarMqtt()) {
-        mqttEstavaConectado = true; reconectou = true;
-        statusPendente = true; ultimoStatus = agora - 1000;
-        Serial.println(F("MQTT conectado."));
+  // Ordena do menor para o maior (bubble sort; para 5 numeros e suficiente).
+  for (int i = 0; i < LEITURAS_POR_MEDIDA - 1; i++) {
+    for (int j = 0; j < LEITURAS_POR_MEDIDA - 1 - i; j++) {
+      if (ordenados[j] > ordenados[j + 1]) {
+        float troca = ordenados[j];
+        ordenados[j] = ordenados[j + 1];
+        ordenados[j + 1] = troca;
       }
     }
   }
-  if (mqtt.connected() && statusPendente && decorreu(agora, ultimoStatus, 1000)) {
-    ultimoStatus = agora;
-    if (mqtt.publish(status, "online", true)) statusPendente = false;
+  return ordenados[LEITURAS_POR_MEDIDA / 2];   // o valor do meio
+}
+
+// =====================================================================
+// 3. OCUPACAO: histerese e confirmacoes, separadas por vaga
+// =====================================================================
+float distancia[NUM_VAGAS];   // ultima mediana de cada vaga (-1 = invalida)
+int estado[NUM_VAGAS];        // 1 = ocupado, 0 = livre, -1 = ainda desconhecido
+int candidato[NUM_VAGAS];     // estado que esta sendo confirmado (-1 = nenhum)
+int contagem[NUM_VAGAS];      // quantas medidas seguidas confirmam o candidato
+
+// Atualiza o estado de uma vaga. Retorna true quando o estado muda.
+bool atualizarOcupacao(int vaga, float cm) {
+  int alvo = -1;                              // -1: invalida ou dentro da banda
+  if (cm >= 0 && cm <= OCUPAR_CM) alvo = 1;
+  if (cm >= LIBERAR_CM) alvo = 0;
+
+  // Nada novo a confirmar: medida invalida, dentro da banda ou igual ao estado atual.
+  // A sequencia de confirmacoes recomeca do zero.
+  if (alvo == -1 || alvo == estado[vaga]) {
+    candidato[vaga] = -1;
+    contagem[vaga] = 0;
+    return false;
+  }
+
+  if (alvo != candidato[vaga]) {              // comecou a apontar outro estado
+    candidato[vaga] = alvo;
+    contagem[vaga] = 0;
+  }
+  contagem[vaga]++;
+  if (contagem[vaga] < CONFIRMACOES) return false;
+
+  estado[vaga] = alvo;                        // confirmado
+  candidato[vaga] = -1;
+  contagem[vaga] = 0;
+  return true;
+}
+
+// =====================================================================
+// 4. REDE: Wi-Fi, MQTT (PubSubClient) e publicacao
+// =====================================================================
+WiFiClient wifiCliente;
+PubSubClient mqtt(wifiCliente);
+String dispositivo, usuario, topicoDados, topicoStatus;
+unsigned long ultimaTentativaWifi = 0;    // millis() devolve unsigned long
+unsigned long ultimaTentativaMqtt = 0;
+
+void iniciarRede() {
+  dispositivo = String("esp32-") + ALUNO;               // client ID
+  usuario = String("esp-") + ALUNO;                     // usuario no broker
+  topicoDados = String("inatel/") + ALUNO + "/dados";
+  topicoStatus = String("inatel/") + ALUNO + "/status";
+
+  // Verifica se o secrets.h foi preenchido. Se nao, nao tenta conectar a nada.
+  if (!REDE_CONFIGURADA) {
+    Serial.println("Rede desabilitada: preencha o secrets.h.");
+    return;
+  }
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  // Converte o texto do IP (MQTT_IPV4) em IPAddress. Usar o IP direto, e nao
+  // um nome, evita consulta DNS, que pode travar o ESP32 por alguns segundos.
+  IPAddress ipBroker;
+  ipBroker.fromString(MQTT_IPV4);
+  mqtt.setServer(ipBroker, MQTT_PORTA);
+  mqtt.setKeepAlive(15);      // sem sinal por ~22 s, o broker publica o Last Will
+  mqtt.setSocketTimeout(2);   // espera no maximo 2 s pela resposta do broker
+  mqtt.setBufferSize(512);    // cabe o JSON com as 3 vagas
+}
+
+// Cuida do Wi-Fi e do MQTT. Retorna true no momento em que o MQTT conecta.
+bool atualizarRede() {
+  if (!REDE_CONFIGURADA) return false;
+  unsigned long agora = millis();
+
+  // Reconecta Wi-Fi se cair. Nao precisa chamar WiFi.begin() a cada loop.
+  if (WiFi.status() != WL_CONNECTED) {
+    // Tenta de novo so a cada 15 s; enquanto isso, nao faz nada.
+    if (agora - ultimaTentativaWifi >= WIFI_TENTATIVA_MS) {
+      ultimaTentativaWifi = agora;
+      Serial.println("Wi-Fi fora; tentando reconectar.");
+      WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    }
+    return false;
+  }
+
+  // Wi-Fi conectado. Se o MQTT tambem esta, so mantem a conexao viva.
+  if (mqtt.connected()) {
+    mqtt.loop();              // mantem a conexao viva (keep-alive)
+    return false;
+  }
+
+  // MQTT desconectado: tenta de novo, no maximo a cada 5 s.
+  if (agora - ultimaTentativaMqtt < MQTT_TENTATIVA_MS) return false;
+  ultimaTentativaMqtt = agora;
+  Serial.println("Tentando MQTT...");
+
+  // Conecta ja registrando o Last Will: se o ESP sumir sem avisar,
+  // o broker publica "offline" (retido) no topico de status.
+  bool ok = mqtt.connect(dispositivo.c_str(), usuario.c_str(), MQTT_PASSWORD,
+                         topicoStatus.c_str(), 0, true, "offline");
+  if (!ok) {
+    Serial.print("MQTT falhou, estado ");
+    Serial.println(mqtt.state());
+    return false;
+  }
+  mqtt.publish(topicoStatus.c_str(), "online", true);   // retido
+  Serial.println("MQTT conectado.");
+  return true;
+}
+
+// Monta o JSON com as vagas validas e publica. Retorna true se enviou.
+bool publicarDados() {
+  StaticJsonDocument<384> doc;
+  doc["dispositivo"] = dispositivo;
+  doc["projeto"] = "ocupacao";
+  JsonObject leituras = doc.createNestedObject("leituras");
+
+  int vagasNoJson = 0;
+  for (int v = 0; v < NUM_VAGAS; v++) {
+    // Nunca publica distancia invalida nem estado ainda desconhecido.
+    if (distancia[v] < 0 || estado[v] == -1) continue;
+    String chaveDistancia = "distancia_cm_" + String(v + 1);   // ex.: distancia_cm_1
+    String chaveOcupado = "ocupado_" + String(v + 1);           // ex.: ocupado_1
+    // Arredonda para 1 casa decimal.
+    leituras[chaveDistancia] = round(distancia[v] * 10.0) / 10.0;
+    leituras[chaveOcupado] = estado[v];
+    vagasNoJson++;
+  }
+  if (vagasNoJson == 0) return false;
+
+  char payload[384];
+  serializeJson(doc, payload);
+  // QoS 0 e sem retencao. true so significa que saiu pelo socket.
+  return mqtt.publish(topicoDados.c_str(), payload);
+}
+
+// =====================================================================
+// 5. PROGRAMA PRINCIPAL
+// =====================================================================
+float leituras[NUM_VAGAS][LEITURAS_POR_MEDIDA];   // leituras da medida em andamento
+int vagaDaVez = 0;          // qual sensor dispara agora
+int leituraDaVez = 0;       // qual das 5 leituras esta sendo feita
+unsigned long ultimoDisparo = 0;
+unsigned long ultimaPublicacao = 0;
+bool publicarJa = false;    // mudanca de estado ou reconexao: publica sem esperar 10 s
+
+void mostrarNoSerial() {
+  for (int v = 0; v < NUM_VAGAS; v++) {
+    Serial.print("Vaga ");
+    Serial.print(v + 1);
+    Serial.print(": ");
+    if (distancia[v] < 0) {
+      Serial.print("invalida");
+    } else {
+      Serial.print(distancia[v], 1);
+      Serial.print(" cm ");
+      if (estado[v] == 1) Serial.print("OCUPADO");
+      else if (estado[v] == 0) Serial.print("LIVRE");
+      else Serial.print("INDEFINIDO");
+    }
+    if (v < NUM_VAGAS - 1) Serial.print(" | ");
+  }
+  Serial.println();
+}
+
+// Chamada quando as 5 leituras de cada sensor terminam (~a cada 500 ms).
+void concluirMedida() {
+  for (int v = 0; v < NUM_VAGAS; v++) {
+    distancia[v] = calcularMediana(leituras[v]);
+    if (atualizarOcupacao(v, distancia[v])) publicarJa = true;
+  }
+  mostrarNoSerial();
+
+  bool horaDePublicar = millis() - ultimaPublicacao >= PUBLICACAO_MS;
+  if (mqtt.connected() && (publicarJa || horaDePublicar)) {
+    if (publicarDados()) {
+      ultimaPublicacao = millis();
+      publicarJa = false;
+      Serial.println("Telemetria enviada (QoS 0).");
+    }
   }
 }
 
-bool redeConectada() { return habilitada && mqtt.connected(); }
-bool retirarReconexao() { bool valor = reconectou; reconectou = false; return valor; }
-
-bool publicarDados(float cm, int ocupado) {
-  if (!redeConectada() || !distanciaValida(cm) || (ocupado != 0 && ocupado != 1)) return false;
-  StaticJsonDocument<256> doc;
-  doc["dispositivo"] = dispositivo; doc["projeto"] = "ocupacao";
-  JsonObject leituras = doc.createNestedObject("leituras");
-  leituras["distancia_cm"] = roundf(cm * 10.0f) / 10.0f;
-  leituras["ocupado"] = ocupado;
-  char payload[200];
-  if (doc.overflowed() || measureJson(doc) >= sizeof(payload)) return false;
-  size_t n = serializeJson(doc, payload, sizeof(payload));
-  // QoS 0, sem retencao. true = enviado pelo socket; nao ha confirmacao do broker.
-  return mqtt.publish(dados, reinterpret_cast<const uint8_t*>(payload), n, false);
-}
-
-// 7. PROGRAMA PRINCIPAL: inicializacao e repeticao das tarefas.
-Medida ultima;
-bool publicarPendente = false, jaTentou = false;
-uint32_t ultimaPublicacao = 0, ultimaTentativa = 0;
-
 void setup() {
   Serial.begin(115200);
-  Serial.println(F("Monitor de ocupacao: sensor HC-SR04."));
-  iniciarSensor();
+  Serial.println("Monitor de ocupacao: 3 vagas com HC-SR04.");
+  for (int v = 0; v < NUM_VAGAS; v++) {
+    pinMode(PINO_TRIG[v], OUTPUT);
+    digitalWrite(PINO_TRIG[v], LOW);
+    pinMode(PINO_ECHO[v], INPUT);
+    distancia[v] = -1;
+    estado[v] = -1;
+    candidato[v] = -1;
+    contagem[v] = 0;
+  }
   iniciarRede();
 }
 
 void loop() {
-  atualizarSensor();
-  Medida nova;
-  if (retirarMedida(nova)) {
-    ultima = nova;
-    const bool mudou = atualizarOcupacao(nova.valida, nova.cm);
-    if (mudou) { publicarPendente = true; jaTentou = false; }
-    if (!nova.valida) Serial.println(F("Janela invalida: telemetria suspensa."));
-    else Serial.printf("Mediana: %.1f cm | estado: %s\n", nova.cm,
-      !ocupacaoConhecida ? "INDEFINIDO" : (estadoOcupacao ? "OCUPADO" : "LIVRE"));
-  }
-  atualizarRede();
-  if (retirarReconexao()) { publicarPendente = true; jaTentou = false; }
-  const uint32_t agora = millis();
-  const bool recente = ultima.valida && !decorreu(agora, ultima.instanteMs, MEDICAO_MS);
-  if (recente && ocupacaoConhecida && redeConectada() &&
-      (publicarPendente || decorreu(agora, ultimaPublicacao, PUBLICACAO_MS)) &&
-      (!jaTentou || decorreu(agora, ultimaTentativa, 1000))) {
-    jaTentou = true; ultimaTentativa = agora;
-    if (publicarDados(ultima.cm, estadoOcupacao)) {
-      ultimaPublicacao = agora; publicarPendente = false;
-      Serial.println(F("Telemetria enviada (QoS 0)."));
+  if (millis() - ultimoDisparo >= INTERVALO_DISPARO_MS) {
+    ultimoDisparo = millis();
+    leituras[vagaDaVez][leituraDaVez] = medirDistancia(vagaDaVez);
+
+    vagaDaVez++;                       // Realiza o rodizio dos sensores, um a cada 33 ms.
+    if (vagaDaVez == NUM_VAGAS) {
+      vagaDaVez = 0;
+      leituraDaVez++;
+    }
+    if (leituraDaVez == LEITURAS_POR_MEDIDA) {
+      leituraDaVez = 0;
+      concluirMedida();
     }
   }
-  // Devolve tempo ao core Wi-Fi; nao espera eco, conexao ou proxima medicao.
-  yield();
+
+  if (atualizarRede()) publicarJa = true;   // acabou de conectar: publica logo
 }
