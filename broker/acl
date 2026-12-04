@@ -1,0 +1,16 @@
+# ESP32: so publica os proprios dados e o status.
+# A escrita no status tambem cobre o Last Will "offline",
+# que o broker publica em nome do ESP quando ele cai.
+user esp-miguelr
+topic write inatel/miguelr/dados
+topic write inatel/miguelr/status
+
+# Coletor Python: so le. Nao consegue publicar em nada.
+user leitor-miguelr
+topic read inatel/miguelr/dados
+topic read inatel/miguelr/status
+
+# Administrador: testes manuais, como publicar mensagens invalidas
+# ou acompanhar tudo, limitado aos topicos deste projeto.
+user admin-miguelr
+topic readwrite inatel/miguelr/#
