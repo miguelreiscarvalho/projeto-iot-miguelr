@@ -1,0 +1,8 @@
+# Modelo do arquivo de senhas do broker. O arquivo real (passwd) NAO vai para o Git.
+# Formato: usuario:hash. Gere o real na VM, dentro de broker/:
+#   mosquitto_passwd -c passwd esp-miguelr     (-c so no primeiro: cria o arquivo)
+#   mosquitto_passwd passwd leitor-miguelr
+#   mosquitto_passwd passwd admin-miguelr
+esp-miguelr:<hash gerado pelo mosquitto_passwd>
+leitor-miguelr:<hash gerado pelo mosquitto_passwd>
+admin-miguelr:<hash gerado pelo mosquitto_passwd>
