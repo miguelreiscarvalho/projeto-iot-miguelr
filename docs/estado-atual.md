@@ -1,4 +1,4 @@
-# Estado do projeto — 03/12/2026
+# Estado do projeto — 07/12/2026
 
 Este registro atualiza os documentos da adaptação inicial. O projeto está em
 desenvolvimento e não constitui uma entrega integralmente validada.
@@ -26,16 +26,14 @@ desenvolvimento e não constitui uma entrega integralmente validada.
 
 ## Firmware
 
-- **Versão testada na placa (03/12):** commit `4412fb3` (o código é o mesmo
-  de `2f01159`). Lê só o sensor 1, com PubSubClient, janelas de 500 ms,
-  mediana de cinco leituras válidas, limiares de 30/40 cm e 3 confirmações.
-- **Versão de 3 sensores (em desenvolvimento, ainda não testada na placa):**
-  reescrita de forma mais simples, com `pulseIn` e `millis()`, sem
+- **Versão atual, testada na placa em 07/12:** commit `dc6ad00`, 3 vagas,
+  escrita de forma simples, com `pulseIn` e `millis()`, sem
   interrupções. Os três sensores disparam em rodízio, um a cada 33 ms; cada
   vaga tem mediana de 5 leituras a cada ~500 ms, histerese e 3 confirmações
   próprias. Uma única mensagem MQTT leva as vagas válidas, com as grandezas
   `distancia_cm_1`, `ocupado_1`, … `ocupado_3`. A distância é arredondada para
   1 casa decimal.
+- Versão anterior (03/12): commit `4412fb3`, só o sensor 1.
 - O identificador é `miguelr` (tópicos `inatel/miguelr/...`); as capturas de
   13/11 com `aluno1` são registros da época.
 - O MQTT passou de AsyncMqttClient para PubSubClient em 02/12, a biblioteca
@@ -58,7 +56,25 @@ Sensor 1 medido em 13/11; sensores 2 e 3 em 03/12.
 Os sensores 2 e 3 primeiro deram só "Janela inválida": os fios estavam em
 fileiras erradas da protoboard. Depois da correção, os três funcionaram.
 
-O esquema manual do KiCad e seu ERC estão em docs/hardware/.
+O esquema manual do KiCad e seu ERC estão em docs/hardware/ (ainda só com a
+vaga 1).
+
+## Maquete e limiares — 07/12/2026
+
+Posição final dos três sensores na bancada (`lab-2026-12-07/2.3-*`):
+
+| Vaga | Livre (cm) | Ocupada (cm) |
+| --- | --- | --- |
+| 1 | 51,3–52,1 | 26,2 |
+| 2 | 51,5–52,0 | 26,1 |
+| 3 | 51,9–52,7 | 25,9 |
+
+Limiares de 30/40 cm mantidos. A montagem é uma maquete de bancada: a
+superfície livre fica a ~52 cm do sensor e o objeto que representa o carro a
+~26 cm, com folga dos dois lados da banda de histerese. Numa vaga real
+(sensor no teto, carro a ~1–2 m), os limiares precisariam ser recalibrados
+com o mesmo critério: ocupar abaixo do mínimo da vaga ocupada e liberar acima
+do máximo da livre.
 
 ## MQTT — ensaios de 03/12/2026 (sensor 1)
 
@@ -81,7 +97,7 @@ Observações abertas:
   no firmware de 3 sensores.
 - Com a vaga livre (~157 cm), aparecem medianas isoladas de 236 a 250 cm,
   provavelmente ecos de uma superfície mais distante. Não mudam o estado, mas
-  aparecerão como picos no gráfico de distância.
+  aparecerão como picos no gráfico de distância. Repetido em 07/12 na vaga 3.
 - Na queda do Wi-Fi, o MQTT Explorer chegou a mostrar `status = offline`
   enquanto o ESP publicava dados. Causa não verificada; investigar pelo log do
   broker.
@@ -89,9 +105,23 @@ Observações abertas:
   3 confirmações. Por isso pode aparecer, por exemplo, `distancia_cm: 9.9` com
   `ocupado: 0` logo antes da troca de estado.
 
-Pendentes: calibração dos limiares nas vagas reais, superfície macia,
-testes com o firmware de 3 sensores, reinício do broker e controle de acesso
-(semana 2).
+## Firmware de 3 vagas com o broker Docker — 07/12/2026
+
+- ESP conecta como `esp-miguelr` e o coletor valida o payload real das 3 vagas
+  (171 mensagens, nenhuma descartada).
+- Publicação periódica a cada ~10,4 s e imediata em cada mudança de estado.
+- Ocupar e liberar com 3 confirmações e histerese 30/40 cm comprovados por
+  vaga; uma medida fora da faixa ou `invalida` no meio zera a contagem.
+- Vagas independentes; sem interferência entre os sensores 2 e 3, montados
+  lado a lado.
+- `invalida` isolada aparece às vezes (1 medida); a vaga sai do JSON só
+  naquela mensagem.
+- Picos de eco distante (234–253 cm) voltaram a aparecer, agora na vaga 3,
+  com a vaga livre; não mudam o estado.
+
+Pendentes: caso 4 (superfície macia), casos 3 (série completa), 5, 6 e Last
+Will com 3 vagas, caso 7 com o ESP e caso 10 (VM reiniciada). Detalhes em
+[plano-de-testes.md](plano-de-testes.md).
 
 ## Verificações na preparação da publicação
 
@@ -103,8 +133,12 @@ A compilação do firmware é verificada separadamente dos ensaios de bancada.
 Compilar não comprova comportamento elétrico ou de rede.
 Consulte [validacao-esp32.md](validacao-esp32.md) e [publicacao.md](publicacao.md).
 
-## Etapas futuras
+## Etapas
 
-Broker Mosquitto em Docker com autenticação e ACL testadas; coletor Python;
-MySQL e consultas; API FastAPI; Grafana/Infinity e integração completa.
-As pastas dessas camadas são preparatórias, sem implementação funcional.
+- Feito: broker Mosquitto em Docker com autenticação e ACL testadas e coletor
+  Python com validação (semana 2).
+- Em andamento (semana 3): MySQL 8.4 na VM, banco `ctiot`, usuário
+  `ctiot_app` com SELECT e INSERT e tabelas `dispositivos` e `leituras`
+  criadas por `banco/schema.sql`. Falta o coletor gravar no banco e as
+  consultas.
+- Futuro: API FastAPI; Grafana/Infinity e integração completa.
