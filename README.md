@@ -5,17 +5,11 @@ HC-SR04**, um por vaga, com filtragem, detecção de ocupação e comunicação 
 
 ## Estado atual
 
-Semana 1 (firmware e MQTT) praticamente concluída. Em 03/12/2026, com o
-firmware de 1 sensor, foram testados na placa: ocupar, liberar, passagem
-rápida, sensor desconectado, periodicidade de 10 s, queda do Wi-Fi e Last Will.
-Os três sensores foram montados, com divisor medido, e checados com régua.
 
-O firmware atual atende as 3 vagas, mas **ainda não foi testado na placa**.
-Também não foram feitos a calibração dos limiares nas vagas reais e o caso da
-superfície macia.
-
-O Mosquitto usado nos testes roda como serviço na VM. A migração para Docker, o
-coletor, MySQL, FastAPI e Grafana pertencem às próximas semanas.
+Semana 1 e 2 concluida. Em 07/12/2026, o firmware para 3 sensores foi testado, com integração
+ESP -> broker -> coletor(171 mensagens válidas).
+O serviço agora roda em Docker com ACL, já existindo um coletor. 
+E no momento a semana 3 está em andamento.
 
 Detalhes em [estado atual](docs/estado-atual.md) e
 [plano de testes](docs/plano-de-testes.md).
@@ -31,7 +25,7 @@ Detalhes em [estado atual](docs/estado-atual.md) e
 | Divisor (um por ECHO) | 1 kΩ + 330 Ω em série; 2 kΩ da saída ao GND |
 | Aquisição | `pulseIn()` em rodízio, um disparo a cada 33 ms; cada sensor a cada ~100 ms |
 | Filtro | Mediana de 5 leituras por vaga, a cada ~500 ms; uma leitura inválida invalida a medida |
-| Histerese | Ocupa ≤ 30 cm; libera ≥ 40 cm (limiares de bancada, não calibrados) |
+| Histerese | Ocupa ≤ 30 cm; libera ≥ 40 cm (limiares conferidos na maquete em 07/12) |
 | Confirmações | 3 medidas seguidas, por vaga |
 | Publicação | A cada 10 s, na mudança de estado e após reconectar |
 
@@ -101,7 +95,10 @@ conter as credenciais). O `.gitignore` protege esses arquivos; confira sempre o
 | `docs/` | Contrato MQTT, estado atual, plano de testes e guia do firmware |
 | `docs/evidencias/` | Prints e fotos dos ensaios |
 | `docs/hardware/` | Projeto manual do KiCad, PDF do esquema e ERC |
-| `broker/`, `servidor/`, `banco/`, `grafana/` | Orientações para as próximas semanas |
+| `broker/` | Mosquitto em Docker: `mosquitto.conf`, `acl`, `docker-compose.yml` e `passwd.example` |
+| `servidor/` | Coletor Python (`coletor.py`) que assina os tópicos e valida as mensagens |
+| `banco/` | `schema.sql` do MySQL (tabelas `dispositivos` e `leituras`) |
+| `grafana/` | Orientações para as próximas semanas |
 
 ## Decisões e limites
 
@@ -109,8 +106,8 @@ conter as credenciais). O `.gitignore` protege esses arquivos; confira sempre o
   O loop não usa `delay()`: cada leitura acontece quando chega a hora dela
   (`millis()`).
 - **Rodízio entre os sensores** para caber 5 leituras de cada um em ~500 ms
-  sem que um dispare enquanto o outro espera o eco. A interferência entre
-  sensores ainda precisa ser verificada na montagem.
+  sem que um dispare enquanto o outro espera o eco. Em 07/12, os sensores 2 e
+  3, montados lado a lado, não mostraram interferência.
 - **Uma mensagem com as 3 vagas**, com grandezas `distancia_cm_N` e
   `ocupado_N`, para caber no banco de "uma linha por grandeza". Formato a
   confirmar com o instrutor.
@@ -124,5 +121,7 @@ conter as credenciais). O `.gitignore` protege esses arquivos; confira sempre o
   suspensa por ~55 s até o ESP detectar a perda da rede; como não há histórico
   sem rede, nada que seria enviado se perde, e a reconexão foi automática.
 - ArduinoJson monta o payload; distância com 1 casa decimal.
-- Os limiares de 30/40 cm são de bancada; a calibração nas vagas reais não foi
-  feita.
+- Os limiares de 30/40 cm foram conferidos na maquete em 07/12: vaga livre a
+  ~52 cm e ocupada a ~26 cm, com folga dos dois lados da histerese. Numa vaga
+  real (sensor no teto, carro a ~1–2 m), precisariam ser recalibrados com o
+  mesmo critério.
