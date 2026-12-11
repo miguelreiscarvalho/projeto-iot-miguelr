@@ -4,6 +4,9 @@ from dotenv import load_dotenv
 import paho.mqtt.client as mqtt
 import json
 import math
+from datetime import datetime
+import mysql.connector
+import db
 
 # Le o .env e coloca os valores nas variaveis de ambiente
 load_dotenv()
@@ -76,13 +79,36 @@ def ao_conectar(cliente, userdata, flags, codigo, properties):
     
 def ao_desconectar(cliente, userdata, flags, codigo, properties):
     logging.warning("Desconectado (%s); o paho tenta reconectar sozinho.", codigo)
+
+# Conexao com o MySQL. None = ainda nao conectou, ou caiu e precisa reconectar
+conexao = None
+
+def gravar(dados):
+    """Grava uma mensagem valida no banco. Se o MySQL falhar, registra e segue."""
     
+    global conexao
+    # Uma vez por mensagem: todas as linhas dela ficam com o mesmo horario.
+    recebido_em = datetime.now()
+    
+    try:
+        if conexao is None or not conexao.is_connected():
+            conexao = db.conectar()
+            logging.info("Conectado ao MySQL")
+        
+        dispositivo_id = db.obter_dispositivo_id(conexao, dados["dispositivo"], dados["projeto"])
+        quantidade = db.gravar_leituras(conexao, dispositivo_id, dados["leituras"], recebido_em)
+        logging.info("Gravadas %d linhas (dispositivo_id=%d)", quantidade, dispositivo_id)
+        
+    except mysql.connector.Error as erro:
+        logging.error("Erro no MySQL, mensagem nao gravada: %s", erro)
+        conexao = None # na proxima mensagem, tenta conectar de novo
 
 def ao_receber(cliente, userdata, mensagem):
     texto = mensagem.payload.decode("utf-8", errors="replace")
     valida, resultado = validar(texto)
     if valida:
         logging.info("Valida: %s", resultado["leituras"])
+        gravar(resultado)
         
     else:
         logging.warning("Descartada (%s): %s", resultado, texto)
