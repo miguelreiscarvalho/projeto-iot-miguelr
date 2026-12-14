@@ -151,4 +151,6 @@ Consulte [validacao-esp32.md](validacao-esp32.md) e [publicacao.md](publicacao.m
   por arquivo; o dashboard chega à API e mostra `SEM DADOS` com o ESP parado.
   Falta provar com dados novos (linha do tempo, % ocupado) e cronometrar a
   mudança de estado com o protótipo.
+- Feito (14/12): API e coletor como serviços do systemd (`servidor/systemd/`),
+  habilitados para iniciar com a VM; falta testar o reinício da VM (caso 10).
 - Futuro: integração completa e apresentação.

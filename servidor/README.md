@@ -105,6 +105,28 @@ container, onde `localhost` é o próprio container. Documentação automática 
 - Horários em ISO 8601 com fuso (`-03:00`). O banco guarda a hora da VM
   (America/Sao_Paulo); a API acrescenta o fuso.
 
+## Como serviço (systemd)
+
+Para não depender de terminais abertos, a API e o coletor têm unidades do
+systemd em `servidor/systemd/` (`iot-api.service` e `iot-coletor.service`),
+com `Restart=on-failure`. Instalação na VM:
+
+```bash
+sudo cp servidor/systemd/iot-api.service servidor/systemd/iot-coletor.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now iot-api iot-coletor
+systemctl status iot-api iot-coletor --no-pager
+journalctl -u iot-coletor -n 20 --no-pager
+```
+
+- Antes de ligar o serviço, pare o coletor/API que estiverem rodando em
+  terminal: dois coletores com o mesmo `client_id` derrubam um ao outro no
+  broker, e a porta 8000 não pode ter dois processos.
+- As unidades usam o usuário `miguel`, o `.venv` e o `.env` da pasta
+  `servidor/`; se o repositório for movido, ajustar os caminhos.
+- `enable` faz os dois iniciarem com a VM. Se o broker ainda não estiver pronto
+  no boot, o coletor sai com erro e o systemd tenta de novo a cada 5 s.
+
 ## Reconexão
 
 O `loop_forever()` do paho reconecta sozinho quando a conexão cai, por exemplo

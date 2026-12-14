@@ -17,7 +17,7 @@ bancada), `divisor-sensor1/` (montagem de 13/11), `broker-2026-12-04/` (broker
 em Docker e controle de acesso), `coletor-2026-12-06/` (coletor e validação),
 `lab-2026-12-07/` (firmware de 3 vagas integrado ao broker Docker e ao
 coletor) e `semana3-2026-12-13/` (gravação no MySQL e consultas), `semana4-2026-12-13/` (API)
-e `semana5-2026-12-14/` (Grafana). Os vídeos completos dos
+e `semana5-2026-12-14/` (Grafana) e `semana6-2026-12-14/` (serviços systemd). Os vídeos completos dos
 ensaios ficam fora do repositório.
 
 ## Semana 1: provas de montagem
@@ -45,7 +45,7 @@ ensaios ficam fora do repositório.
 | 7 | Broker reiniciado | `docker compose restart` / ESP e coletor reconectam | **Parcial** (06/12). Coletor: desconectou às 19:55:50, reconectou sozinho às 19:55:51 e às 19:58:27 recebeu e validou mensagem nova (inscrição refeita no `on_connect`). ESP com o broker Docker: conecta e reconecta sozinho depois de cada troca de rede (07/12), mas o `restart` com o ESP ligado não foi feito | `coletor-2026-12-06/03-restart-coletor-reconecta.png`, `coletor-2026-12-06/04-restart-inscricao-refeita.png` |
 | 8 | Acesso sem permissão | Sem usuário; publicar com `leitor-<id>` / recusado | OK (04/12). Sem usuário: `Connection Refused: not authorised`. `leitor-miguelr` publicando: mensagem não chega a quem assina. Extra: `esp-miguelr` assinando não recebe | `broker-2026-12-04/12-prova1-sem-usuario-recusado.png`, `broker-2026-12-04/13-prova2-leitor-nao-publica.png`, `broker-2026-12-04/15-prova3-esp-nao-le.png` |
 | 9 | Mensagem inválida | Publicar mensagens inválidas com `admin-<id>` / coletor descarta com motivo | OK (06/12). Cinco motivos diferentes no log: JSON inválido, campo faltando, não numérico, fora da faixa (500) e `ocupado` diferente de 0/1 (0.5). Mensagens válidas aceitas; o coletor segue rodando | `coletor-2026-12-06/02-validar-motivos-diferentes.png` |
-| 10 | VM reiniciada | Reiniciar a VM / broker sobe sozinho, demais recuperam | Pendente | — |
+| 10 | VM reiniciada | Reiniciar a VM / broker sobe sozinho, demais recuperam | Pendente. Preparado em 14/12: coletor e API instalados como serviços systemd e habilitados (`enabled`); coletor `active (running)`. Falta reiniciar a VM e conferir que os 4 serviços voltam | `semana6-2026-12-14/01-coletor-systemd-ativo.png` (antes do reinício) |
 
 ## Integração de 07/12/2026
 

@@ -142,8 +142,9 @@ Ordem usada na VM (cada parte tem um README com os detalhes):
 6. **Firmware**: gravar o ESP32 (seção acima) com o IP da VM no `secrets.h`.
 
 O broker e o Grafana voltam sozinhos quando a VM liga (`restart:
-unless-stopped`). O coletor e a API rodam em terminais e precisam ser iniciados
-de novo depois de reiniciar a VM.
+unless-stopped`). O coletor e a API também podem rodar como serviços do systemd
+(`servidor/systemd/`, instalação em [servidor/README.md](servidor/README.md)),
+habilitados para iniciar com a VM.
 
 ## Dashboard
 
