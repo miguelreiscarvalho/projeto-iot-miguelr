@@ -1,0 +1,3 @@
+# Copie para .env (que NAO vai para o Git) e troque PREENCHER por uma senha forte
+GF_SECURITY_ADMIN_USER=admin
+GF_SECURITY_ADMIN_PASSWORD=PREENCHER
