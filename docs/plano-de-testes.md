@@ -70,6 +70,20 @@ A sobrevivência do coletor ao restart do MySQL foi provada em 11/12 (registro
 fora do repositório). Pendente: provar as consultas com dados reais do ESP e
 comparar com o serial/MQTT.
 
+## Semana 4 — API (13/12/2026)
+
+API em `servidor/api.py` (commit `3dccf0e`), porta 8000; evidências em
+`semana4-2026-12-13/`.
+
+| Prova | Como provocar / esperado | Resultado obtido | Evidência |
+| --- | --- | --- | --- |
+| Endpoints | `curl` nos 4 caminhos / JSON | OK. `/dispositivos`, `/ultima` (com `idade_s`), `/leituras` e `/resumo` respondem JSON. `/leituras` e `/resumo` vieram vazios porque o banco não tem dados das últimas 24 h | `semana4-2026-12-13/01-*`, `02-*` |
+| Horários com fuso | Ler `recebido_em` / ISO 8601 com `-03:00` | OK | `semana4-2026-12-13/01-api-dispositivos-e-ultima.png` |
+| Validação | `horas=500` / 422 | OK, 422 | `semana4-2026-12-13/02-api-leituras-resumo-422-404.png` |
+| Dispositivo inexistente | `/nao-existe/ultima` / 404 | OK, 404 | `semana4-2026-12-13/02-api-leituras-resumo-422-404.png` |
+| Acesso pela rede | Abrir `/docs` de outro computador | Pendente | — |
+| `idade_s` cresce | ESP desligado / valor sobe | Parcial: com o ESP parado desde 11/12, `idade_s` ~215 000 s. Falta ver crescer ao vivo | `01-api-dispositivos-e-ultima.png` |
+
 ## Não realizado
 
 - Calibração em vagas reais de estacionamento: os limiares de 30/40 cm foram

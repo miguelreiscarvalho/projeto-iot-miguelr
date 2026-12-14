@@ -1,10 +1,10 @@
-# Servidor — coletor MQTT (semanas 2 e 3)
+# Servidor — coletor MQTT e API (semanas 2 a 4)
 
 O `coletor.py` assina `inatel/miguelr/dados` como `leitor-miguelr` (usuário só
 de leitura), valida cada mensagem e registra o resultado no log. Cada mensagem
 válida também é gravada no MySQL (semana 3, ver [banco](../banco/README.md));
-a API FastAPI entra na semana 4. Roda direto na VM, ao lado do broker em
-Docker.
+a API FastAPI (`api.py`, semana 4) lê o mesmo banco e responde em JSON. Tudo
+roda direto na VM, ao lado do broker em Docker.
 
 ## Como rodar (na VM)
 
@@ -76,6 +76,34 @@ Cada recusa aparece no log como `WARNING Descartada (motivo): mensagem`.
 Grandezas aceitas: `distancia_cm_1` a `distancia_cm_3` (2 a 400 cm) e
 `ocupado_1` a `ocupado_3` (0 ou 1), conforme o
 [contrato MQTT](../docs/contrato-mqtt.md).
+
+## API (semana 4)
+
+`api.py` (FastAPI), porta 8000, usa o mesmo `db.py` e o usuário `ctiot_app`
+(só leitura na prática: `SELECT`).
+
+```bash
+cd ~/projeto-iot-miguelr/servidor
+source .venv/bin/activate
+uvicorn api:app --host 0.0.0.0 --port 8000
+```
+
+O `--host 0.0.0.0` é obrigatório: o Grafana chama a API de dentro de um
+container, onde `localhost` é o próprio container. Documentação automática em
+`http://IP-DA-VM:8000/docs`.
+
+| Endpoint | Devolve |
+| --- | --- |
+| `GET /api/dispositivos` | dispositivos cadastrados |
+| `GET /api/dispositivos/{nome}/ultima` | última leitura de cada grandeza, com `recebido_em` e `idade_s` (a idade da mais nova também vem no topo) |
+| `GET /api/dispositivos/{nome}/leituras?grandeza=ocupado_1&horas=24` | pares horário e valor no período |
+| `GET /api/dispositivos/{nome}/resumo?horas=24` | mínimo, máximo, média e quantidade por grandeza; nas `ocupado_N`, também `pct_ocupado` |
+
+- `horas` vai de 1 a 168; fora disso, **422**. `grandeza` só aceita
+  `distancia_cm_1..3` e `ocupado_1..3` (senão, 422).
+- Dispositivo inexistente: **404**. Banco fora do ar: **503**.
+- Horários em ISO 8601 com fuso (`-03:00`). O banco guarda a hora da VM
+  (America/Sao_Paulo); a API acrescenta o fuso.
 
 ## Reconexão
 

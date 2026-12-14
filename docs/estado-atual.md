@@ -143,4 +143,7 @@ Consulte [validacao-esp32.md](validacao-esp32.md) e [publicacao.md](publicacao.m
   sobrevive à queda do MySQL; `banco/consultas.sql` tem as 4 consultas por
   vaga. Falta provar as consultas com dados de mais de uma mudança de estado
   e fechar o plano de testes.
-- Futuro: API FastAPI; Grafana/Infinity e integração completa.
+- Feito (semana 4): API FastAPI em `servidor/api.py` com os 4 endpoints,
+  validação (422), 404 e horários com fuso, testada com `curl` na VM. Falta
+  abrir `/docs` de outro computador.
+- Futuro: Grafana/Infinity e integração completa.

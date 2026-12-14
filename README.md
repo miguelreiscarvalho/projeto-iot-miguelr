@@ -96,7 +96,7 @@ conter as credenciais). O `.gitignore` protege esses arquivos; confira sempre o
 | `docs/evidencias/` | Prints e fotos dos ensaios |
 | `docs/hardware/` | Projeto manual do KiCad, PDF do esquema e ERC |
 | `broker/` | Mosquitto em Docker: `mosquitto.conf`, `acl`, `docker-compose.yml` e `passwd.example` |
-| `servidor/` | Coletor Python (`coletor.py`) que assina os tópicos e valida as mensagens |
+| `servidor/` | Coletor Python (`coletor.py`), acesso ao MySQL (`db.py`) e API FastAPI (`api.py`) |
 | `banco/` | `schema.sql` do MySQL (tabelas `dispositivos` e `leituras`) |
 | `grafana/` | Orientações para as próximas semanas |
 
