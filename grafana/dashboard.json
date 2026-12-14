@@ -53,17 +53,17 @@
           "root_selector": "",
           "columns": [
             {
-              "selector": "leituras.ocupado_1.valor",
+              "selector": "idade_s > 30 ? null : leituras.ocupado_1.valor",
               "text": "Vaga 1",
               "type": "number"
             },
             {
-              "selector": "leituras.ocupado_2.valor",
+              "selector": "idade_s > 30 ? null : leituras.ocupado_2.valor",
               "text": "Vaga 2",
               "type": "number"
             },
             {
-              "selector": "leituras.ocupado_3.valor",
+              "selector": "idade_s > 30 ? null : leituras.ocupado_3.valor",
               "text": "Vaga 3",
               "type": "number"
             }
@@ -153,17 +153,17 @@
           "root_selector": "",
           "columns": [
             {
-              "selector": "leituras.distancia_cm_1.valor",
+              "selector": "idade_s > 30 ? null : leituras.distancia_cm_1.valor",
               "text": "Vaga 1",
               "type": "number"
             },
             {
-              "selector": "leituras.distancia_cm_2.valor",
+              "selector": "idade_s > 30 ? null : leituras.distancia_cm_2.valor",
               "text": "Vaga 2",
               "type": "number"
             },
             {
-              "selector": "leituras.distancia_cm_3.valor",
+              "selector": "idade_s > 30 ? null : leituras.distancia_cm_3.valor",
               "text": "Vaga 3",
               "type": "number"
             }
