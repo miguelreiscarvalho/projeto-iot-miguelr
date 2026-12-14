@@ -15,9 +15,12 @@ VM. O ESP estava desligado, então os dados são os de 11/12.
 | `08-vaga-3-ocupada.png` | só a vaga 3 ocupada no dashboard |
 | `09-vaga-2-ocupada.png` | só a vaga 2 ocupada no dashboard |
 | `10-vaga-1-ocupada-novamente.png` | vaga 1 ocupada de novo no dashboard, depois de livre |
+| `11-esp-desligado-idade-300ms.png` | início do segundo vídeo de teste (14/12, 16:23), cronômetro em 00:01: última leitura com idade de 300 ms, em verde; o ESP acabou de ser desligado e o serial para de imprimir |
+| `12-esp-desligado-idade-25s-verde.png` | cronômetro em 00:26: a idade cresceu para 25 s e o painel ainda está verde (abaixo do limite de 30 s) |
+| `13-esp-desligado-sem-dados-vermelho.png` | cronômetro em 00:31: o painel de última leitura virou **SEM DADOS** vermelho, ou seja, a idade passou de 30 s e o painel avisou por conta própria, sem ninguém mexer na VM |
 
 Observação: na primeira subida de um Grafana limpo o plugin Infinity pode levar vários minutos para instalar (a fila de plugins padrão do Grafana 13 roda antes). Enquanto isso, os painéis mostram triângulo vermelho com `Could not find plugin definition`. Depois de instalado e com o contêiner reiniciado, os painéis carregam normalmente.
 
-Os prints 05 a 10 são quadros tirados de um vídeo de teste de 2 min 19 s gravado em 14/12 (o vídeo não vai para o Git por causa do tamanho; fica em `Projeto Final\`). Cada um mostra o monitor serial do ESP junto do dashboard.
+Os prints 05 a 10 são quadros tirados de um vídeo de teste de 2 min 19 s e os prints 11 a 13 de outro de 38 s, ambos gravados em 14/12 (os vídeos não vão para o Git por causa do tamanho; ficam em `Projeto Final\`). Cada um mostra o monitor serial do ESP junto do dashboard.
 
 Nenhum arquivo desta pasta mostra senha.

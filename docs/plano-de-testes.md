@@ -83,7 +83,7 @@ API em `servidor/api.py` (commit `3dccf0e`), porta 8000; evidências em
 | Validação | `horas=500` / 422 | OK, 422 | `semana4-2026-12-13/02-api-leituras-resumo-422-404.png` |
 | Dispositivo inexistente | `/nao-existe/ultima` / 404 | OK, 404 | `semana4-2026-12-13/02-api-leituras-resumo-422-404.png` |
 | Acesso pela rede | Abrir `/docs` de outro computador / abre | OK (14/12). `/docs` aberto no Windows (`192.168.168.103`) e no celular, em `192.168.168.102:8000/docs`. O log do Uvicorn também mostra o container do Grafana (`172.19.0.2`) chamando a API | `semana4-2026-12-13/03-api-log-acessos-de-outros-hosts.png`, `04-docs-aberto-no-celular.png` |
-| `idade_s` cresce | ESP desligado / valor sobe | Parcial: com o ESP parado desde 11/12, `idade_s` ~215 000 s. Falta ver crescer ao vivo | `01-api-dispositivos-e-ultima.png` |
+| `idade_s` cresce | ESP desligado / valor sobe | OK (14/12): com dados reais, `idade_s` ~2 s com o ESP ligado e crescendo 1 s por segundo com ele desligado (visto no painel de última leitura) | `semana4-2026-12-13/` e `semana5-2026-12-14/11` a `13` |
 
 ## Semana 5 — Grafana (14/12/2026)
 
@@ -95,7 +95,7 @@ Grafana 13.3.0 em Docker, plugin Infinity 4.1.9; evidência em
 | Grafana sobe | `docker compose up -d` / container ativo, porta 3000, plugin instalado | OK. Log: plugin Infinity 4.1.9 baixado e instalado; `HTTP Server Listen :3000` | — |
 | Fonte de dados | Fonte provisionada / "Health check successful" | OK | — |
 | Dashboard chega à API | Abrir o dashboard / painéis consultam `/ultima`, `/resumo` e `/leituras` | OK. Estado e distância da vaga 1 (dados de 11/12) aparecem; vagas 2 e 3 sem dados no banco | `semana5-2026-12-14/01-dashboard-sem-dados.png` |
-| "Sem dados" | ESP desligado / painel vermelho em 30 s | Parcial: com o ESP parado desde 11/12, `idade_s` passa de 30 s e o painel mostra **SEM DADOS** em vermelho. Falta o cronômetro ao vivo (desligar o ESP e ver virar em ~30 s) | `semana5-2026-12-14/01-dashboard-sem-dados.png` |
+| "Sem dados" | ESP desligado / painel vermelho em 30 s | OK (14/12): com o ESP desligado, a idade subiu de 300 ms a 25 s (verde) e o painel virou **SEM DADOS** vermelho com o cronômetro em 31 s | `semana5-2026-12-14/11` a `13` |
 | Linha do tempo, % ocupado | Dados novos nas 3 vagas | Pendente: sem dados nas últimas 24 h, a linha do tempo mostrou "Data does not have a time field" | — |
 | Mudança de estado no Grafana | Sentar e cronometrar | Pendente (protótipo) | — |
 | Dashboard importado num Grafana limpo | Importar `dashboard.json` / igual | OK (14/12) | `semana5-2026-12-14/03-grafana-limpo-importado.png` |
