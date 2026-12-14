@@ -43,5 +43,7 @@ senha do `.env`. A API precisa estar rodando:
   precisa do uid 1883. Sem o `chown`, o container não grava.
 - **A senha do `.env` só vale na primeira subida** (quando `data/` está vazia).
 - Gráfico deslocado em 3 horas é a API sem fuso; a API devolve `-03:00`.
-- O dashboard é lido do arquivo (`allowUiUpdates: false`): para mudar, edite o
-  `dashboard.json` e espere ~30 s.
+- O dashboard é lido do arquivo (`allowUiUpdates: false`). O arquivo é montado
+  como **arquivo único** no container: depois de um `git pull` que altere o
+  `dashboard.json`, o container continua vendo a versão antiga até ser
+  recriado. Use `docker compose up -d --force-recreate`.

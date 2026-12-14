@@ -56,48 +56,12 @@
               "selector": "leituras.ocupado_1.valor",
               "text": "Vaga 1",
               "type": "number"
-            }
-          ]
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "yesoreyeram-infinity-datasource",
-            "uid": "api-ocupacao"
-          },
-          "type": "json",
-          "source": "url",
-          "parser": "backend",
-          "format": "table",
-          "url": "http://host.docker.internal:8000/api/dispositivos/esp32-miguelr/ultima",
-          "url_options": {
-            "method": "GET"
-          },
-          "root_selector": "",
-          "columns": [
+            },
             {
               "selector": "leituras.ocupado_2.valor",
               "text": "Vaga 2",
               "type": "number"
-            }
-          ]
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "yesoreyeram-infinity-datasource",
-            "uid": "api-ocupacao"
-          },
-          "type": "json",
-          "source": "url",
-          "parser": "backend",
-          "format": "table",
-          "url": "http://host.docker.internal:8000/api/dispositivos/esp32-miguelr/ultima",
-          "url_options": {
-            "method": "GET"
-          },
-          "root_selector": "",
-          "columns": [
+            },
             {
               "selector": "leituras.ocupado_3.valor",
               "text": "Vaga 3",
@@ -192,48 +156,12 @@
               "selector": "leituras.distancia_cm_1.valor",
               "text": "Vaga 1",
               "type": "number"
-            }
-          ]
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "yesoreyeram-infinity-datasource",
-            "uid": "api-ocupacao"
-          },
-          "type": "json",
-          "source": "url",
-          "parser": "backend",
-          "format": "table",
-          "url": "http://host.docker.internal:8000/api/dispositivos/esp32-miguelr/ultima",
-          "url_options": {
-            "method": "GET"
-          },
-          "root_selector": "",
-          "columns": [
+            },
             {
               "selector": "leituras.distancia_cm_2.valor",
               "text": "Vaga 2",
               "type": "number"
-            }
-          ]
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "yesoreyeram-infinity-datasource",
-            "uid": "api-ocupacao"
-          },
-          "type": "json",
-          "source": "url",
-          "parser": "backend",
-          "format": "table",
-          "url": "http://host.docker.internal:8000/api/dispositivos/esp32-miguelr/ultima",
-          "url_options": {
-            "method": "GET"
-          },
-          "root_selector": "",
-          "columns": [
+            },
             {
               "selector": "leituras.distancia_cm_3.valor",
               "text": "Vaga 3",
@@ -405,48 +333,12 @@
               "selector": "grandezas.ocupado_1.pct_ocupado",
               "text": "Vaga 1",
               "type": "number"
-            }
-          ]
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "yesoreyeram-infinity-datasource",
-            "uid": "api-ocupacao"
-          },
-          "type": "json",
-          "source": "url",
-          "parser": "backend",
-          "format": "table",
-          "url": "http://host.docker.internal:8000/api/dispositivos/esp32-miguelr/resumo?horas=24",
-          "url_options": {
-            "method": "GET"
-          },
-          "root_selector": "",
-          "columns": [
+            },
             {
               "selector": "grandezas.ocupado_2.pct_ocupado",
               "text": "Vaga 2",
               "type": "number"
-            }
-          ]
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "yesoreyeram-infinity-datasource",
-            "uid": "api-ocupacao"
-          },
-          "type": "json",
-          "source": "url",
-          "parser": "backend",
-          "format": "table",
-          "url": "http://host.docker.internal:8000/api/dispositivos/esp32-miguelr/resumo?horas=24",
-          "url_options": {
-            "method": "GET"
-          },
-          "root_selector": "",
-          "columns": [
+            },
             {
               "selector": "grandezas.ocupado_3.pct_ocupado",
               "text": "Vaga 3",
