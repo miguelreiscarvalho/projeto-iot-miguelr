@@ -139,6 +139,8 @@ Consulte [validacao-esp32.md](validacao-esp32.md) e [publicacao.md](publicacao.m
   Python com validação (semana 2).
 - Em andamento (semana 3): MySQL 8.4 na VM, banco `ctiot`, usuário
   `ctiot_app` com SELECT e INSERT e tabelas `dispositivos` e `leituras`
-  criadas por `banco/schema.sql`. Falta o coletor gravar no banco e as
-  consultas.
+  criadas por `banco/schema.sql`. O coletor já grava cada mensagem válida e
+  sobrevive à queda do MySQL; `banco/consultas.sql` tem as 4 consultas por
+  vaga. Falta provar as consultas com dados de mais de uma mudança de estado
+  e fechar o plano de testes.
 - Futuro: API FastAPI; Grafana/Infinity e integração completa.

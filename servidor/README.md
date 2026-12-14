@@ -1,9 +1,10 @@
-# Servidor — coletor MQTT (semana 2)
+# Servidor — coletor MQTT (semanas 2 e 3)
 
 O `coletor.py` assina `inatel/miguelr/dados` como `leitor-miguelr` (usuário só
-de leitura), valida cada mensagem e registra o resultado no log. Por enquanto a
-mensagem válida só é registrada; a gravação no MySQL entra na semana 3 e a API
-FastAPI na semana 4. Roda direto na VM, ao lado do broker em Docker.
+de leitura), valida cada mensagem e registra o resultado no log. Cada mensagem
+válida também é gravada no MySQL (semana 3, ver [banco](../banco/README.md));
+a API FastAPI entra na semana 4. Roda direto na VM, ao lado do broker em
+Docker.
 
 ## Como rodar (na VM)
 
@@ -15,7 +16,7 @@ python3 -m venv .venv          # no Ubuntu pode exigir: sudo apt install python3
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-nano .env                      # preencher MQTT_SENHA com a senha do leitor-miguelr
+nano .env                      # preencher MQTT_SENHA (leitor-miguelr) e DB_SENHA (ctiot_app)
 ```
 
 Nas próximas vezes:
@@ -36,6 +37,25 @@ O `.env` e a `.venv` ficam fora do Git; o modelo da configuração é o
 | `MQTT_USUARIO` | `leitor-miguelr` |
 | `MQTT_SENHA` | senha do leitor (só no `.env`) |
 | `MQTT_TOPICO` | `inatel/miguelr/dados` |
+| `DB_HOST` | `127.0.0.1` (TCP; o `ctiot_app` não vale pelo socket) |
+| `DB_PORT` | `3306` |
+| `DB_USUARIO` | `ctiot_app` (só `SELECT` e `INSERT`) |
+| `DB_SENHA` | senha do `ctiot_app` (só no `.env`) |
+| `DB_NOME` | `ctiot` |
+
+## Gravação no MySQL
+
+O `db.py` concentra o acesso ao banco: `conectar()` (lê as variáveis `DB_*`),
+`obter_dispositivo_id()` (busca o id pelo nome e cadastra se não existir) e
+`gravar_leituras()` (uma linha por grandeza, todas com o mesmo `recebido_em`,
+um `commit` por mensagem). Todas as consultas são parametrizadas (`%s`), nunca
+montadas com f-string.
+
+No `coletor.py`, a função `gravar()` é chamada só para mensagem **válida**.
+Se o MySQL falhar (por exemplo, `sudo systemctl stop mysql`), o erro é
+registrado como `ERROR Erro no MySQL, mensagem nao gravada` e o coletor segue
+vivo; na mensagem seguinte ele tenta reconectar (`Conectado ao MySQL`). A
+mensagem que chegou durante a queda é perdida, porque não há fila.
 
 ## O que a validar() recusa
 
@@ -86,4 +106,8 @@ e validar mensagens (ver [plano de testes](../docs/plano-de-testes.md), caso 7).
 - **`json.loads` aceita `NaN` e `Infinity`:** e qualquer comparação com `NaN`
   dá falso, então ele passaria pelo teste de faixa; daí o `math.isfinite`.
 - **Um erro dentro de um callback derruba o coletor:** no paho 2, por padrão,
-  uma exceção no `on_message` encerra o `loop_forever()`.
+  uma exceção no `on_message` encerra o `loop_forever()`. Por isso o
+  `gravar()` captura `mysql.connector.Error`.
+- **Relógio da VM:** o `recebido_em` vem de `datetime.now()` da VM. Se o
+  relógio estiver errado, as consultas por horário também ficam erradas;
+  confira `timedatectl` antes de provar.

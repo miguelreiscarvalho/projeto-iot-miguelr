@@ -14,9 +14,9 @@ em Docker e o coletor rodando. Horários do relógio da VM, que estava ~1 h
 
 Evidências em `docs/evidencias/`: `lab-2026-12-03/` (prints e fotos da
 bancada), `divisor-sensor1/` (montagem de 13/11), `broker-2026-12-04/` (broker
-em Docker e controle de acesso), `coletor-2026-12-06/` (coletor e validação)
-e `lab-2026-12-07/` (firmware de 3 vagas integrado ao broker Docker e ao
-coletor). Os vídeos completos dos
+em Docker e controle de acesso), `coletor-2026-12-06/` (coletor e validação),
+`lab-2026-12-07/` (firmware de 3 vagas integrado ao broker Docker e ao
+coletor) e `semana3-2026-12-13/` (gravação no MySQL e consultas). Os vídeos completos dos
 ensaios ficam fora do repositório.
 
 ## Semana 1: provas de montagem
@@ -54,6 +54,21 @@ ensaios ficam fora do repositório.
   descartada. Evidências: `lab-2026-12-07/0.4-*` e `0.7-*`.
 - Logo após ligar, a 1ª mensagem veio sem a vaga 1 (ainda INDEFINIDA), como
   previsto.
+
+## Semana 3 — gravação no MySQL e consultas (13/12/2026)
+
+Mensagens simuladas com `mosquitto_pub` (`admin-miguelr`) no dispositivo
+`esp32-teste`; evidências em `semana3-2026-12-13/`.
+
+| Prova | Como provocar / esperado | Resultado obtido | Evidência |
+| --- | --- | --- | --- |
+| Gravação | Mensagem válida / uma linha por grandeza em `leituras` | OK. 5 mensagens com 1 distância e 1 `ocupado` cada: `Gravadas 2 linhas (dispositivo_id=2)` em todas; dispositivo cadastrado na 1ª mensagem | `semana3-2026-12-13/01-coletor-grava-5-mensagens.png` |
+| Mensagem inválida não grava | JSON inválido / descartada, sem INSERT | OK. 5 mensagens com JSON quebrado descartadas como `JSON invalido`; nenhuma linha gravada | `semana3-2026-12-13/03-coletor-descarta-json-invalido.png` |
+| Consultas 1 a 4 | Sequência 1, 1, 0, 0, 1 em `ocupado_1` / 60 %, livre 52,1 cm, ocupada 25,3 cm, última mudança para ocupada | OK. Consulta 1: 60 %, 5 amostras. Consulta 2: hora 21, 60 %. Consulta 3: livre 52,1 (2) e ocupada 25,3 (3). Consulta 4: `passou a OCUPADA` às 21:03:02.992 | `semana3-2026-12-13/02-consultas-4-resultados.png` |
+
+A sobrevivência do coletor ao restart do MySQL foi provada em 11/12 (registro
+fora do repositório). Pendente: provar as consultas com dados reais do ESP e
+comparar com o serial/MQTT.
 
 ## Não realizado
 
