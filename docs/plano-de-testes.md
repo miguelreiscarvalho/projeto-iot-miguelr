@@ -45,7 +45,7 @@ ensaios ficam fora do repositório.
 | 7 | Broker reiniciado | `docker compose restart` / ESP e coletor reconectam | **OK** (06/12 e 14/12). Em 14/12, com o ESP real ligado, `docker restart mosquitto-miguelr`: o dashboard seguiu atualizando, a idade da última leitura nunca passou de cerca de 7 s e o coletor continuou gravando 6 linhas por mensagem, sem reiniciar o serviço (ESP e coletor reconectam sozinhos). Coletor: desconectou às 19:55:50, reconectou sozinho às 19:55:51 e às 19:58:27 recebeu e validou mensagem nova (inscrição refeita no `on_connect`). ESP com o broker Docker: conecta e reconecta sozinho depois de cada troca de rede (07/12). | `coletor-2026-12-06/03-restart-coletor-reconecta.png`, `coletor-2026-12-06/04-restart-inscricao-refeita.png`, `semana6-2026-12-14/05` a `07` |
 | 8 | Acesso sem permissão | Sem usuário; publicar com `leitor-<id>` / recusado | OK (04/12). Sem usuário: `Connection Refused: not authorised`. `leitor-miguelr` publicando: mensagem não chega a quem assina. Extra: `esp-miguelr` assinando não recebe | `broker-2026-12-04/12-prova1-sem-usuario-recusado.png`, `broker-2026-12-04/13-prova2-leitor-nao-publica.png`, `broker-2026-12-04/15-prova3-esp-nao-le.png` |
 | 9 | Mensagem inválida | Publicar mensagens inválidas com `admin-<id>` / coletor descarta com motivo | OK (06/12). Cinco motivos diferentes no log: JSON inválido, campo faltando, não numérico, fora da faixa (500) e `ocupado` diferente de 0/1 (0.5). Mensagens válidas aceitas; o coletor segue rodando | `coletor-2026-12-06/02-validar-motivos-diferentes.png` |
-| 10 | VM reiniciada | Reiniciar a VM / broker sobe sozinho, demais recuperam | **OK sem o ESP** (14/12, ~11:25). Depois do `sudo reboot`: `mosquitto-miguelr` e `grafana-miguelr` `Up About a minute`; `iot-api` e `iot-coletor` `active`; IP da VM igual (`192.168.168.102`). Nos primeiros segundos o Grafana mostrou "Failed to fetch" enquanto a API subia. Falta ver o ESP reconectar e voltar a publicar | `semana6-2026-12-14/01-coletor-systemd-ativo.png`, `02-vm-reiniciada-servicos-no-ar.png`, `03-grafana-failed-to-fetch-durante-boot.png` |
+| 10 | VM reiniciada | Reiniciar a VM / broker sobe sozinho, demais recuperam | **OK com o ESP real** (14/12, 17:13): a VM foi reiniciada com o ESP ligado, ele reconectou sozinho ao broker (cerca de 1 min 50 s depois do comando) e o dashboard voltou sozinho com dados novos, uns 2 min 10 s depois do comando, sem nenhum comando manual (`semana6-2026-12-14/08` a `11`). **Antes, sem o ESP** (14/12, ~11:25). Depois do `sudo reboot`: `mosquitto-miguelr` e `grafana-miguelr` `Up About a minute`; `iot-api` e `iot-coletor` `active`; IP da VM igual (`192.168.168.102`). Nos primeiros segundos o Grafana mostrou "Failed to fetch" enquanto a API subia. Falta ver o ESP reconectar e voltar a publicar | `semana6-2026-12-14/01-coletor-systemd-ativo.png`, `02-vm-reiniciada-servicos-no-ar.png`, `03-grafana-failed-to-fetch-durante-boot.png` |
 
 ## Integração de 07/12/2026
 
@@ -68,8 +68,11 @@ Mensagens simuladas com `mosquitto_pub` (`admin-miguelr`) no dispositivo
 | Consultas 1 a 4 | Sequência 1, 1, 0, 0, 1 em `ocupado_1` / 60 %, livre 52,1 cm, ocupada 25,3 cm, última mudança para ocupada | OK. Consulta 1: 60 %, 5 amostras. Consulta 2: hora 21, 60 %. Consulta 3: livre 52,1 (2) e ocupada 25,3 (3). Consulta 4: `passou a OCUPADA` às 21:03:02.992 | `semana3-2026-12-13/02-consultas-4-resultados.png` |
 
 A sobrevivência do coletor ao restart do MySQL foi provada em 11/12 (registro
-fora do repositório). Pendente: provar as consultas com dados reais do ESP e
-comparar com o serial/MQTT.
+fora do repositório). Em 14/12 as 4 consultas foram provadas também com dados reais do ESP
+(`semana3-2026-12-14/01-consultas-dados-reais.png`): % ocupado de 54,8 %, 32,8 % e
+26,9 % nas 3 vagas, distâncias médias coerentes com a histerese (ocupada abaixo de
+30 cm, livre acima de 40 cm) e última mudança batendo com o dashboard. Pendente:
+comparar uma sequência com o serial/MQTT linha a linha.
 
 ## Semana 4 — API (13/12/2026)
 
