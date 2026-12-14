@@ -46,24 +46,24 @@
           "source": "url",
           "parser": "backend",
           "format": "table",
-          "url": "http://host.docker.internal:8000/api/dispositivos/esp32-miguelr/ultima",
+          "url": "http://host.docker.internal:8000/api/dispositivos/esp32-miguelr/ultima?max_idade_s=30",
           "url_options": {
             "method": "GET"
           },
           "root_selector": "",
           "columns": [
             {
-              "selector": "idade_s > 30 ? null : leituras.ocupado_1.valor",
+              "selector": "leituras.ocupado_1.valor",
               "text": "Vaga 1",
               "type": "number"
             },
             {
-              "selector": "idade_s > 30 ? null : leituras.ocupado_2.valor",
+              "selector": "leituras.ocupado_2.valor",
               "text": "Vaga 2",
               "type": "number"
             },
             {
-              "selector": "idade_s > 30 ? null : leituras.ocupado_3.valor",
+              "selector": "leituras.ocupado_3.valor",
               "text": "Vaga 3",
               "type": "number"
             }
@@ -146,24 +146,24 @@
           "source": "url",
           "parser": "backend",
           "format": "table",
-          "url": "http://host.docker.internal:8000/api/dispositivos/esp32-miguelr/ultima",
+          "url": "http://host.docker.internal:8000/api/dispositivos/esp32-miguelr/ultima?max_idade_s=30",
           "url_options": {
             "method": "GET"
           },
           "root_selector": "",
           "columns": [
             {
-              "selector": "idade_s > 30 ? null : leituras.distancia_cm_1.valor",
+              "selector": "leituras.distancia_cm_1.valor",
               "text": "Vaga 1",
               "type": "number"
             },
             {
-              "selector": "idade_s > 30 ? null : leituras.distancia_cm_2.valor",
+              "selector": "leituras.distancia_cm_2.valor",
               "text": "Vaga 2",
               "type": "number"
             },
             {
-              "selector": "idade_s > 30 ? null : leituras.distancia_cm_3.valor",
+              "selector": "leituras.distancia_cm_3.valor",
               "text": "Vaga 3",
               "type": "number"
             }

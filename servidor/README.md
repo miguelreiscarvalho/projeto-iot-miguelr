@@ -95,7 +95,7 @@ container, onde `localhost` é o próprio container. Documentação automática 
 | Endpoint | Devolve |
 | --- | --- |
 | `GET /api/dispositivos` | dispositivos cadastrados |
-| `GET /api/dispositivos/{nome}/ultima` | última leitura de cada grandeza, com `recebido_em` e `idade_s` (a idade da mais nova também vem no topo) |
+| `GET /api/dispositivos/{nome}/ultima` | última leitura de cada grandeza, com `recebido_em` e `idade_s` (a idade da mais nova também vem no topo). Parâmetro opcional `max_idade_s`: leituras mais velhas que esse valor não vêm em `leituras` (o dashboard usa `max_idade_s=30` para mostrar "sem dados" nos painéis de estado e distância); o `idade_s` do topo continua sendo o da mais nova |
 | `GET /api/dispositivos/{nome}/leituras?grandeza=ocupado_1&horas=24` | pares horário e valor no período |
 | `GET /api/dispositivos/{nome}/resumo?horas=24` | mínimo, máximo, média e quantidade por grandeza; nas `ocupado_N`, também `pct_ocupado` |
 

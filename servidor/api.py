@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from typing import Optional
 from zoneinfo import ZoneInfo
 
 import mysql.connector
@@ -56,7 +57,7 @@ def listar_dispositivos():
 
 
 @app.get("/api/dispositivos/{nome}/ultima")
-def ultima_leitura(nome: str):
+def ultima_leitura(nome: str, max_idade_s: Optional[float] = Query(default=None, gt=0)):
     conexao = db.conectar()
     try:
         cursor = conexao.cursor()
@@ -74,13 +75,16 @@ def ultima_leitura(nome: str):
         leituras = {}
         mais_recente = None
         for grandeza, valor, recebido_em in cursor.fetchall():
+            if mais_recente is None or recebido_em > mais_recente:
+                mais_recente = recebido_em
+            idade = idade_em_segundos(recebido_em)
+            if max_idade_s is not None and idade > max_idade_s:
+                continue
             leituras[grandeza] = {
                 "valor": valor,
                 "recebido_em": com_fuso(recebido_em),
-                "idade_s": idade_em_segundos(recebido_em),
+                "idade_s": idade,
             }
-            if mais_recente is None or recebido_em > mais_recente:
-                mais_recente = recebido_em
         return {
             "dispositivo": nome,
             # idade da leitura mais nova de todas: e ela que o Grafana usa para "sem dados"
