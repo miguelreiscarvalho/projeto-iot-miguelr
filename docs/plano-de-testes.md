@@ -82,7 +82,7 @@ API em `servidor/api.py` (commit `3dccf0e`), porta 8000; evidências em
 | Horários com fuso | Ler `recebido_em` / ISO 8601 com `-03:00` | OK | `semana4-2026-12-13/01-api-dispositivos-e-ultima.png` |
 | Validação | `horas=500` / 422 | OK, 422 | `semana4-2026-12-13/02-api-leituras-resumo-422-404.png` |
 | Dispositivo inexistente | `/nao-existe/ultima` / 404 | OK, 404 | `semana4-2026-12-13/02-api-leituras-resumo-422-404.png` |
-| Acesso pela rede | Abrir `/docs` de outro computador | Pendente | — |
+| Acesso pela rede | Abrir `/docs` de outro computador / abre | OK (14/12). `/docs` aberto no Windows (`192.168.168.103`) e no celular, em `192.168.168.102:8000/docs`. O log do Uvicorn também mostra o container do Grafana (`172.19.0.2`) chamando a API | `semana4-2026-12-13/03-api-log-acessos-de-outros-hosts.png`, `04-docs-aberto-no-celular.png` |
 | `idade_s` cresce | ESP desligado / valor sobe | Parcial: com o ESP parado desde 11/12, `idade_s` ~215 000 s. Falta ver crescer ao vivo | `01-api-dispositivos-e-ultima.png` |
 
 ## Semana 5 — Grafana (14/12/2026)

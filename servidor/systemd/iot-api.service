@@ -1,0 +1,14 @@
+[Unit]
+Description=API do monitor de ocupacao (FastAPI)
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+User=miguel
+WorkingDirectory=/home/miguel/projeto-iot-miguelr/servidor
+ExecStart=/home/miguel/projeto-iot-miguelr/servidor/.venv/bin/uvicorn api:app --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

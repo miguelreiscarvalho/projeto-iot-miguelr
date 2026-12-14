@@ -144,8 +144,8 @@ Consulte [validacao-esp32.md](validacao-esp32.md) e [publicacao.md](publicacao.m
   vaga. Falta provar as consultas com dados de mais de uma mudança de estado
   e fechar o plano de testes.
 - Feito (semana 4): API FastAPI em `servidor/api.py` com os 4 endpoints,
-  validação (422), 404 e horários com fuso, testada com `curl` na VM. Falta
-  abrir `/docs` de outro computador.
+  validação (422), 404 e horários com fuso, testada com `curl` na VM. `/docs` aberto de
+  outro computador e do celular em 14/12.
 - Em andamento (semana 5): Grafana 13.3.0 em Docker (`grafana/`), plugin
   Infinity 4.1.9, fonte de dados e dashboard `Monitor de ocupação` provisionados
   por arquivo; o dashboard chega à API e mostra `SEM DADOS` com o ESP parado.

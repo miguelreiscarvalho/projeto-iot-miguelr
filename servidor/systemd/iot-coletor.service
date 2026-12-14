@@ -1,0 +1,14 @@
+[Unit]
+Description=Coletor MQTT -> MySQL do monitor de ocupacao
+After=network-online.target mysql.service docker.service
+Wants=network-online.target
+
+[Service]
+User=miguel
+WorkingDirectory=/home/miguel/projeto-iot-miguelr/servidor
+ExecStart=/home/miguel/projeto-iot-miguelr/servidor/.venv/bin/python coletor.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
