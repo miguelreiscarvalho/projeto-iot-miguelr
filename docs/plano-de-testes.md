@@ -16,7 +16,8 @@ Evidências em `docs/evidencias/`: `lab-2026-12-03/` (prints e fotos da
 bancada), `divisor-sensor1/` (montagem de 13/11), `broker-2026-12-04/` (broker
 em Docker e controle de acesso), `coletor-2026-12-06/` (coletor e validação),
 `lab-2026-12-07/` (firmware de 3 vagas integrado ao broker Docker e ao
-coletor) e `semana3-2026-12-13/` (gravação no MySQL e consultas). Os vídeos completos dos
+coletor) e `semana3-2026-12-13/` (gravação no MySQL e consultas), `semana4-2026-12-13/` (API)
+e `semana5-2026-12-14/` (Grafana). Os vídeos completos dos
 ensaios ficam fora do repositório.
 
 ## Semana 1: provas de montagem
@@ -83,6 +84,21 @@ API em `servidor/api.py` (commit `3dccf0e`), porta 8000; evidências em
 | Dispositivo inexistente | `/nao-existe/ultima` / 404 | OK, 404 | `semana4-2026-12-13/02-api-leituras-resumo-422-404.png` |
 | Acesso pela rede | Abrir `/docs` de outro computador | Pendente | — |
 | `idade_s` cresce | ESP desligado / valor sobe | Parcial: com o ESP parado desde 11/12, `idade_s` ~215 000 s. Falta ver crescer ao vivo | `01-api-dispositivos-e-ultima.png` |
+
+## Semana 5 — Grafana (14/12/2026)
+
+Grafana 13.3.0 em Docker, plugin Infinity 4.1.9; evidência em
+`semana5-2026-12-14/`.
+
+| Prova | Como provocar / esperado | Resultado obtido | Evidência |
+| --- | --- | --- | --- |
+| Grafana sobe | `docker compose up -d` / container ativo, porta 3000, plugin instalado | OK. Log: plugin Infinity 4.1.9 baixado e instalado; `HTTP Server Listen :3000` | — |
+| Fonte de dados | Fonte provisionada / "Health check successful" | OK | — |
+| Dashboard chega à API | Abrir o dashboard / painéis consultam `/ultima`, `/resumo` e `/leituras` | OK. Estado e distância da vaga 1 (dados de 11/12) aparecem; vagas 2 e 3 sem dados no banco | `semana5-2026-12-14/01-dashboard-sem-dados.png` |
+| "Sem dados" | ESP desligado / painel vermelho em 30 s | Parcial: com o ESP parado desde 11/12, `idade_s` passa de 30 s e o painel mostra **SEM DADOS** em vermelho. Falta o cronômetro ao vivo (desligar o ESP e ver virar em ~30 s) | `semana5-2026-12-14/01-dashboard-sem-dados.png` |
+| Linha do tempo, % ocupado | Dados novos nas 3 vagas | Pendente: sem dados nas últimas 24 h, a linha do tempo mostrou "Data does not have a time field" | — |
+| Mudança de estado no Grafana | Sentar e cronometrar | Pendente (protótipo) | — |
+| Dashboard importado num Grafana limpo | Importar `dashboard.json` / igual | Pendente | — |
 
 ## Não realizado
 

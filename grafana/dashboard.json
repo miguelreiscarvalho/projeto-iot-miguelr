@@ -137,7 +137,8 @@
               }
             ]
           },
-          "noValue": "SEM DADOS"
+          "noValue": "SEM DADOS",
+          "displayName": "${__field.name}"
         },
         "overrides": []
       },
@@ -256,7 +257,9 @@
                 "value": null
               }
             ]
-          }
+          },
+          "displayName": "${__field.name}",
+          "noValue": "sem dados"
         },
         "overrides": []
       },
@@ -470,7 +473,8 @@
               }
             ]
           },
-          "noValue": "sem dados"
+          "noValue": "sem dados",
+          "displayName": "${__field.name}"
         },
         "overrides": []
       },
@@ -623,7 +627,8 @@
           "custom": {
             "fillOpacity": 80,
             "lineWidth": 0
-          }
+          },
+          "displayName": "${__field.name}"
         },
         "overrides": []
       },

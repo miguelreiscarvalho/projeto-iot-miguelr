@@ -1,0 +1,10 @@
+# Evidências — semana 5 (14/12/2026)
+
+Dashboard `Monitor de ocupação` (Grafana 13.3.0, Infinity 4.1.9) lendo a API da
+VM. O ESP estava desligado, então os dados são os de 11/12.
+
+| Arquivo | O que prova |
+| --- | --- |
+| `01-dashboard-sem-dados.png` | dashboard chegando à API: vaga 1 OCUPADO e 25,0 cm (último dado, de 11/12); vagas 2 e 3 sem dados; painel de última leitura em **SEM DADOS** vermelho (idade > 30 s); linha do tempo sem dados nas últimas 24 h |
+
+Nenhum arquivo desta pasta mostra senha.
