@@ -98,7 +98,7 @@ Grafana 13.3.0 em Docker, plugin Infinity 4.1.9; evidência em
 | "Sem dados" | ESP desligado / painel vermelho em 30 s | Parcial: com o ESP parado desde 11/12, `idade_s` passa de 30 s e o painel mostra **SEM DADOS** em vermelho. Falta o cronômetro ao vivo (desligar o ESP e ver virar em ~30 s) | `semana5-2026-12-14/01-dashboard-sem-dados.png` |
 | Linha do tempo, % ocupado | Dados novos nas 3 vagas | Pendente: sem dados nas últimas 24 h, a linha do tempo mostrou "Data does not have a time field" | — |
 | Mudança de estado no Grafana | Sentar e cronometrar | Pendente (protótipo) | — |
-| Dashboard importado num Grafana limpo | Importar `dashboard.json` / igual | Pendente | — |
+| Dashboard importado num Grafana limpo | Importar `dashboard.json` / igual | OK (14/12) | `semana5-2026-12-14/03-grafana-limpo-importado.png` |
 
 ## Não realizado
 
