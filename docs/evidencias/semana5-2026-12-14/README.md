@@ -18,9 +18,12 @@ VM. O ESP estava desligado, então os dados são os de 11/12.
 | `11-esp-desligado-idade-300ms.png` | início do segundo vídeo de teste (14/12, 16:23), cronômetro em 00:01: última leitura com idade de 300 ms, em verde; o ESP acabou de ser desligado e o serial para de imprimir |
 | `12-esp-desligado-idade-25s-verde.png` | cronômetro em 00:26: a idade cresceu para 25 s e o painel ainda está verde (abaixo do limite de 30 s) |
 | `13-esp-desligado-sem-dados-vermelho.png` | cronômetro em 00:31: o painel de última leitura virou **SEM DADOS** vermelho, ou seja, a idade passou de 30 s e o painel avisou por conta própria, sem ninguém mexer na VM |
+| `14-esp-ligado-paineis-normais.png` | terceiro vídeo de teste (14/12, 16:54), cronômetro em 00:01, ESP ligado, já com `max_idade_s=30`: vagas 1 e 2 OCUPADO (12,5 e 25,5 cm), vaga 3 LIVRE (50,2 cm), última leitura 9 s em verde |
+| `15-esp-desligado-idade-29s-paineis-normais.png` | cronômetro em 00:31, ESP desligado: idade de 29 s, abaixo do limite de 30 s; todos os painéis ainda mostram o último valor |
+| `16-esp-desligado-todos-paineis-sem-dados.png` | cronômetro em 00:37: a idade passou de 30 s e **todos** os painéis viraram sem dados: estado das vagas (`SEM DADOS`), distância (`sem dados`) e última leitura (`SEM DADOS` vermelho); % ocupado e linha do tempo seguem mostrando o histórico das 24 h |
 
 Observação: na primeira subida de um Grafana limpo o plugin Infinity pode levar vários minutos para instalar (a fila de plugins padrão do Grafana 13 roda antes). Enquanto isso, os painéis mostram triângulo vermelho com `Could not find plugin definition`. Depois de instalado e com o contêiner reiniciado, os painéis carregam normalmente.
 
-Os prints 05 a 10 são quadros tirados de um vídeo de teste de 2 min 19 s e os prints 11 a 13 de outro de 38 s, ambos gravados em 14/12 (os vídeos não vão para o Git por causa do tamanho; ficam em `Projeto Final\`). Cada um mostra o monitor serial do ESP junto do dashboard.
+Os prints 05 a 10 são quadros tirados de um vídeo de teste de 2 min 19 s os prints 11 a 13 de outro de 38 s e os prints 14 a 16 de um terceiro de 49 s, ambos gravados em 14/12 (os vídeos não vão para o Git por causa do tamanho; ficam em `Projeto Final\`). Cada um mostra o monitor serial do ESP junto do dashboard.
 
 Nenhum arquivo desta pasta mostra senha.
