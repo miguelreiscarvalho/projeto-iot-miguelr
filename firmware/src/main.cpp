@@ -200,15 +200,18 @@ bool publicarDados() {
 
   int vagasNoJson = 0;
   for (int v = 0; v < NUM_VAGAS; v++) {
+
     // Nunca publica distancia invalida nem estado ainda desconhecido.
     if (distancia[v] < 0 || estado[v] == -1) continue;
     String chaveDistancia = "distancia_cm_" + String(v + 1);   // ex.: distancia_cm_1
     String chaveOcupado = "ocupado_" + String(v + 1);           // ex.: ocupado_1
+
     // Arredonda para 1 casa decimal.
     leituras[chaveDistancia] = round(distancia[v] * 10.0) / 10.0;
     leituras[chaveOcupado] = estado[v];
     vagasNoJson++;
   }
+  
   if (vagasNoJson == 0) return false;
 
   char payload[384];
